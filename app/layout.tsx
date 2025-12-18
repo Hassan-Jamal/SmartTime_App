@@ -1,69 +1,60 @@
-import type React from "react"
-import type { Metadata, Viewport } from "next"
-import { DM_Sans, Outfit, JetBrains_Mono } from "next/font/google"
-import { Analytics } from "@vercel/analytics/next"
-import { CartProvider } from "@/context/cart-context"
-import "./globals.css"
+import type { Metadata, Viewport } from "next";
+import { Playfair_Display, Inter } from "next/font/google";
+import "./globals.css";
+import Header from "@/components/header";
+import Footer from "@/components/footer";
+import { CartProvider } from "@/context/cart-context";
+import { Toaster } from "sonner";
 
-const dmSans = DM_Sans({ 
-  subsets: ["latin"], 
-  variable: "--font-sans",
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-playfair",
   display: "swap",
-})
+});
 
-const outfit = Outfit({ 
-  subsets: ["latin"], 
-  variable: "--font-display",
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
   display: "swap",
-})
+});
 
-const jetbrainsMono = JetBrains_Mono({ 
-  subsets: ["latin"], 
-  variable: "--font-mono",
-  display: "swap",
-})
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://sonicpods.store"
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://smarttime.pk";
 
 export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0f" },
+  ],
   width: "device-width",
   initialScale: 1,
-  maximumScale: 5,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0891b2" },
-    { media: "(prefers-color-scheme: dark)", color: "#06b6d4" },
-  ],
-}
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "SonicPods | Premium Wireless Earbuds & Audio Gear",
-    template: "%s | SonicPods",
+    default: "SmartTime Pakistan - Premium Smart Watches | Buy Online",
+    template: "%s | SmartTime Pakistan",
   },
   description:
-    "Experience premium sound quality with SonicPods. Shop the finest wireless earbuds, gaming headsets, and ANC earphones. Free shipping on orders over Rs. 10,000. 100% authentic products with warranty.",
+    "Pakistan's #1 destination for premium smart watches. Shop fitness trackers, luxury smartwatches, sports watches & more. Free shipping, 2-year warranty, authentic products.",
   keywords: [
-    "SonicPods",
-    "wireless earbuds Pakistan",
-    "TWS earphones",
-    "true wireless earbuds",
-    "gaming earbuds",
-    "ANC earbuds",
-    "noise cancelling earphones",
-    "Bluetooth earbuds",
-    "premium earbuds",
-    "bass earphones",
-    "sports earbuds",
-    "audiophile earbuds",
-    "budget earbuds Pakistan",
-    "best earbuds 2024",
-    "wireless headphones",
-    "audio gear Pakistan",
+    "smart watch pakistan",
+    "buy smartwatch online",
+    "fitness tracker",
+    "apple watch alternative",
+    "samsung galaxy watch",
+    "garmin pakistan",
+    "sports watch",
+    "luxury smartwatch",
+    "health monitoring watch",
+    "GPS watch",
+    "smartwatch lahore",
+    "smartwatch karachi",
+    "best smartwatch pakistan",
   ],
-  authors: [{ name: "SonicPods", url: siteUrl }],
-  creator: "SonicPods",
-  publisher: "SonicPods",
+  authors: [{ name: "SmartTime Pakistan" }],
+  creator: "SmartTime Pakistan",
+  publisher: "SmartTime Pakistan",
   formatDetection: {
     email: false,
     address: false,
@@ -82,77 +73,76 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "en_US",
+    locale: "en_PK",
     url: siteUrl,
-    siteName: "SonicPods",
-    title: "SonicPods | Premium Wireless Earbuds & Audio Gear",
+    siteName: "SmartTime Pakistan",
+    title: "SmartTime Pakistan - Premium Smart Watches | Buy Online",
     description:
-      "Experience premium sound quality with SonicPods. Shop the finest wireless earbuds, gaming headsets, and ANC earphones.",
+      "Pakistan's #1 destination for premium smart watches. Shop fitness trackers, luxury smartwatches, sports watches & more. Free shipping & 2-year warranty.",
     images: [
       {
         url: `${siteUrl}/og-image.jpg`,
         width: 1200,
         height: 630,
-        alt: "SonicPods - Premium Wireless Earbuds",
-        type: "image/jpeg",
+        alt: "SmartTime Pakistan - Premium Smart Watches",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "SonicPods | Premium Wireless Earbuds & Audio Gear",
+    title: "SmartTime Pakistan - Premium Smart Watches",
     description:
-      "Experience premium sound quality with SonicPods. Shop the finest wireless earbuds, gaming headsets, and ANC earphones.",
-    images: [`${siteUrl}/og-image.jpg`],
-    creator: "@sonicpods",
-    site: "@sonicpods",
+      "Shop premium smart watches in Pakistan. Fitness trackers, luxury & sports watches. Free shipping & 2-year warranty.",
+    images: [`${siteUrl}/twitter-image.jpg`],
+    creator: "@smarttimepk",
   },
   alternates: {
     canonical: siteUrl,
   },
-  category: "Electronics & Audio",
+  category: "E-commerce",
   verification: {
-    // Add your verification codes here
-    // google: "your-google-verification-code",
-    // yandex: "your-yandex-verification-code",
+    google: "google-site-verification-code",
   },
   other: {
-    "msapplication-TileColor": "#06b6d4",
-    "apple-mobile-web-app-capable": "yes",
-    "apple-mobile-web-app-status-bar-style": "black-translucent",
-    "apple-mobile-web-app-title": "SonicPods",
+    "geo.region": "PK",
+    "geo.placename": "Lahore",
+    "og:price:currency": "PKR",
   },
-}
+};
 
-// JSON-LD Organization Schema
 const organizationSchema = {
   "@context": "https://schema.org",
   "@type": "Organization",
-  name: "SonicPods",
+  name: "SmartTime Pakistan",
+  alternateName: "SmartTime",
   url: siteUrl,
   logo: `${siteUrl}/logo.png`,
-  description: "Premium wireless earbuds and audio gear store",
-  sameAs: [
-    "https://facebook.com/sonicpods",
-    "https://instagram.com/sonicpods",
-    "https://twitter.com/sonicpods",
-    "https://youtube.com/sonicpods",
-  ],
+  description: "Pakistan's premier destination for premium smart watches",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Lahore",
+    addressRegion: "Punjab",
+    addressCountry: "PK",
+  },
   contactPoint: {
     "@type": "ContactPoint",
     telephone: "+92-300-1234567",
     contactType: "customer service",
     availableLanguage: ["English", "Urdu"],
-    areaServed: "PK",
   },
-}
+  sameAs: [
+    "https://facebook.com/smarttimepk",
+    "https://instagram.com/smarttimepk",
+    "https://twitter.com/smarttimepk",
+  ],
+};
 
-// JSON-LD WebSite Schema for Sitelinks Search Box
 const websiteSchema = {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  name: "SonicPods",
+  name: "SmartTime Pakistan",
   url: siteUrl,
+  description: "Premium Smart Watches Store in Pakistan",
   potentialAction: {
     "@type": "SearchAction",
     target: {
@@ -161,20 +151,17 @@ const websiteSchema = {
     },
     "query-input": "required name=search_term_string",
   },
-}
+};
 
-// JSON-LD Store Schema
-const storeSchema = {
+const localBusinessSchema = {
   "@context": "https://schema.org",
   "@type": "Store",
-  name: "SonicPods",
-  url: siteUrl,
+  name: "SmartTime Pakistan",
+  description: "Premium Smart Watches & Wearables Store",
   image: `${siteUrl}/store-image.jpg`,
-  priceRange: "₨₨",
-  servesCuisine: "Electronics",
   address: {
     "@type": "PostalAddress",
-    streetAddress: "Tech Plaza, Main Boulevard",
+    streetAddress: "Main Boulevard",
     addressLocality: "Lahore",
     addressRegion: "Punjab",
     postalCode: "54000",
@@ -185,12 +172,14 @@ const storeSchema = {
     latitude: 31.5204,
     longitude: 74.3587,
   },
+  telephone: "+92-300-1234567",
+  priceRange: "₨₨₨",
   openingHoursSpecification: [
     {
       "@type": "OpeningHoursSpecification",
       dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
       opens: "10:00",
-      closes: "21:00",
+      closes: "22:00",
     },
     {
       "@type": "OpeningHoursSpecification",
@@ -199,40 +188,52 @@ const storeSchema = {
       closes: "20:00",
     },
   ],
-}
+};
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${outfit.variable} ${jetbrainsMono.variable} dark`}>
+    <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
       <head>
-        {/* JSON-LD Structured Data */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationSchema),
+          }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(websiteSchema),
+          }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(storeSchema) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(localBusinessSchema),
+          }}
         />
-        {/* Favicon */}
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        {/* Preconnect to external resources */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
-      <body className="font-sans antialiased bg-background text-foreground">
-        <CartProvider>{children}</CartProvider>
-        <Analytics />
+      <body className="antialiased">
+        <CartProvider>
+          <Header />
+          {children}
+          <Footer />
+          <Toaster
+            position="bottom-right"
+            toastOptions={{
+              style: {
+                background: "#1a1a24",
+                border: "1px solid #2d3748",
+                color: "#f7fafc",
+              },
+            }}
+          />
+        </CartProvider>
       </body>
     </html>
-  )
+  );
 }

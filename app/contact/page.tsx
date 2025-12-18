@@ -1,8 +1,8 @@
 "use client"
 
 import type React from "react"
-import { Header } from "@/components/header"
-import { Footer } from "@/components/footer"
+import Header from "@/components/header"
+import Footer from "@/components/footer"
 import { Button } from "@/components/ui/button"
 import { Mail, Phone, MapPin, Clock, MessageSquare, Headphones, Send } from "lucide-react"
 import { useState } from "react"
@@ -51,9 +51,9 @@ export default function ContactPage() {
     {
       icon: Mail,
       title: "Email",
-      content: "support@sonicpods.store",
+      content: "support@smarttime.pk",
       subContent: "24/7 Support",
-      action: "mailto:support@sonicpods.store",
+      action: "mailto:support@smarttime.pk",
     },
     {
       icon: MapPin,

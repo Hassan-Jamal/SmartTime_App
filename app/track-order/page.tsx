@@ -1,11 +1,11 @@
 "use client"
 
-import { Header } from "@/components/header"
-import { Footer } from "@/components/footer"
+import Header from "@/components/header"
+import Footer from "@/components/footer"
 import { Button } from "@/components/ui/button"
 import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
-import { Search, Package, Truck, CheckCircle, Clock, XCircle, Headphones } from "lucide-react"
+import { Search, Package, Truck, CheckCircle, Clock, XCircle, Watch, CreditCard, PackageCheck, MapPin } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import toast from "react-hot-toast"
 
@@ -18,31 +18,38 @@ interface Order {
   city?: string
   postal_code?: string
   items: Array<{
-    productId: string
-    product_name?: string
+    product_id: string
+    name?: string
     quantity: number
     price: number
   }>
-  total_amount: number
-  status: "pending" | "processing" | "shipped" | "delivered" | "cancelled"
+  total_price: number
+  status: "pending" | "paid" | "packed" | "shipped" | "out_for_delivery" | "delivered" | "cancelled"
   created_at: string
   updated_at: string
 }
 
 const statusConfig = {
   pending: {
-    label: "Order Pending",
+    label: "Order Placed",
     color: "text-yellow-400",
     bgColor: "bg-yellow-500/10 border-yellow-500/20",
     icon: Clock,
-    description: "Your order has been received and is being processed"
+    description: "Your order has been received and is awaiting payment confirmation"
   },
-  processing: {
-    label: "Processing",
+  paid: {
+    label: "Payment Confirmed",
     color: "text-blue-400",
     bgColor: "bg-blue-500/10 border-blue-500/20",
-    icon: Package,
-    description: "Your order is being prepared for shipment"
+    icon: CreditCard,
+    description: "Payment has been confirmed, preparing your order"
+  },
+  packed: {
+    label: "Packed",
+    color: "text-indigo-400",
+    bgColor: "bg-indigo-500/10 border-indigo-500/20",
+    icon: PackageCheck,
+    description: "Your order has been packed and is ready for shipment"
   },
   shipped: {
     label: "Shipped",
@@ -50,6 +57,13 @@ const statusConfig = {
     bgColor: "bg-purple-500/10 border-purple-500/20",
     icon: Truck,
     description: "Your order is on its way to you"
+  },
+  out_for_delivery: {
+    label: "Out for Delivery",
+    color: "text-orange-400",
+    bgColor: "bg-orange-500/10 border-orange-500/20",
+    icon: MapPin,
+    description: "Your order is out for delivery today"
   },
   delivered: {
     label: "Delivered",
@@ -127,7 +141,7 @@ export default function TrackOrderPage() {
   }
 
   const getStatusTimeline = (currentStatus: string) => {
-    const statuses = ["pending", "processing", "shipped", "delivered"]
+    const statuses = ["pending", "paid", "packed", "shipped", "out_for_delivery", "delivered"]
     const currentIndex = statuses.indexOf(currentStatus)
     
     return statuses.map((status, index) => {
@@ -336,11 +350,11 @@ export default function TrackOrderPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Items</span>
-                    <span className="font-medium text-foreground">{order.items.length} item(s)</span>
+                    <span className="font-medium text-foreground">{order.items?.length || 0} item(s)</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Total Amount</span>
-                    <span className="font-bold text-primary">Rs. {order.total_amount.toLocaleString()}</span>
+                    <span className="font-bold text-primary">Rs. {order.total_price?.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Status</span>
@@ -356,20 +370,20 @@ export default function TrackOrderPage() {
             <div className="bg-card border border-border rounded-2xl p-6">
               <h3 className="text-lg font-semibold mb-4 text-foreground">Order Items</h3>
               <div className="space-y-4">
-                {order.items.map((item, index) => (
+                {order.items?.map((item, index) => (
                   <div key={index} className="flex items-center justify-between py-4 border-b border-border last:border-b-0">
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 bg-secondary rounded-lg flex items-center justify-center">
-                        <Headphones className="w-6 h-6 text-primary" />
+                        <Watch className="w-6 h-6 text-primary" />
                       </div>
                       <div>
-                        <p className="font-medium text-foreground">{item.product_name || `Product #${item.productId?.slice(0, 8)}`}</p>
+                        <p className="font-medium text-foreground">{item.name || `Product #${item.product_id?.slice(0, 8)}`}</p>
                         <p className="text-sm text-muted-foreground">Quantity: {item.quantity}</p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-medium text-foreground">Rs. {item.price.toLocaleString()}</p>
-                      <p className="text-sm text-muted-foreground">Total: Rs. {(item.price * item.quantity).toLocaleString()}</p>
+                      <p className="font-medium text-foreground">Rs. {item.price?.toLocaleString()}</p>
+                      <p className="text-sm text-muted-foreground">Total: Rs. {((item.price || 0) * item.quantity).toLocaleString()}</p>
                     </div>
                   </div>
                 ))}

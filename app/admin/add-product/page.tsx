@@ -1,839 +1,689 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { motion } from "framer-motion"
-import { useForm, useFieldArray } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
-import { ArrowLeft, Plus, X, Sparkles, Loader2, Headphones, Zap, Volume2, Wand2, Eye, Search, Share2, Twitter } from "lucide-react"
-import Link from "next/link"
-import { useProducts, CreateProductData } from "@/hooks/useProducts"
-import toast from "react-hot-toast"
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { motion } from "framer-motion";
+import { ArrowLeft, Upload, Sparkles, Loader2, Watch, Plus, X } from "lucide-react";
+import Link from "next/link";
+import { toast } from "sonner";
+import { createProduct } from "@/lib/api-client";
 
 const productSchema = z.object({
   name: z.string().min(1, "Product name is required"),
-  description: z.string().min(10, "Description must be at least 10 characters"),
-  price: z.number().min(0, "Price must be a positive number"),
-  discount: z.number().min(0).optional(),
-  stock: z.number().min(0).optional(),
-  brand: z.string().optional(),
-  image: z.string().url("Please enter a valid image URL"),
-  type: z.enum(["wireless", "gaming", "anc"], {
-    required_error: "Please select a type",
-  }),
-  in_stock: z.boolean().default(true),
-  colors: z.array(z.string()).min(1, "At least one color is required"),
-  // Technical specifications
-  battery_life: z.string().optional(),
-  charging_case_battery: z.string().optional(),
-  bluetooth_version: z.string().optional(),
-  driver_size: z.string().optional(),
-  water_resistance: z.string().optional(),
-  noise_cancellation: z.boolean().optional(),
-  transparency_mode: z.boolean().optional(),
-  wireless_charging: z.boolean().optional(),
-  warranty: z.string().optional(),
-  // SEO Fields (AI Generated but editable)
-  meta_title: z.string().optional(),
-  meta_description: z.string().optional(),
-  meta_keywords: z.string().optional(),
-  og_title: z.string().optional(),
-  og_description: z.string().optional(),
-  twitter_title: z.string().optional(),
-  twitter_description: z.string().optional(),
-  seo_title: z.string().optional(),
-  seo_description: z.string().optional(),
-})
+  slug: z.string().min(1, "Slug is required"),
+  description: z.string().optional(),
+  price: z.number().min(1, "Price must be greater than 0"),
+  discount: z.number().min(0).default(0),
+  stock: z.number().min(0).default(0),
+  brand: z.string().default("SmartTime"),
+  category: z.string().default("fitness"),
+  image: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  colors: z.array(z.string()).default(["Black"]),
+  specs: z.object({
+    display_size: z.string().optional(),
+    display_type: z.string().optional(),
+    resolution: z.string().optional(),
+    battery_life: z.string().optional(),
+    water_resistance: z.string().optional(),
+    gps: z.boolean().optional(),
+    heart_rate: z.boolean().optional(),
+    spo2: z.boolean().optional(),
+    sleep_tracking: z.boolean().optional(),
+    nfc_payment: z.boolean().optional(),
+    bluetooth: z.string().optional(),
+    strap_material: z.string().optional(),
+    case_material: z.string().optional(),
+    warranty: z.string().optional(),
+  }).optional(),
+});
 
-type ProductForm = z.infer<typeof productSchema>
+type ProductFormData = z.infer<typeof productSchema>;
 
-interface SEOData {
-  meta_title: string
-  meta_description: string
-  meta_keywords: string
-  og_title: string
-  og_description: string
-  twitter_title: string
-  twitter_description: string
-  seo_title: string
-  seo_description: string
-  productDescription: string
-}
-
-export default function AddProduct() {
-  const [loading, setLoading] = useState(false)
-  const [generatingDescription, setGeneratingDescription] = useState(false)
-  const [generatingSEO, setGeneratingSEO] = useState(false)
-  const [seoGenerated, setSeoGenerated] = useState(false)
-  const router = useRouter()
-  const { createProduct } = useProducts()
+export default function AddProductPage() {
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGeneratingSEO, setIsGeneratingSEO] = useState(false);
+  const [isGeneratingDesc, setIsGeneratingDesc] = useState(false);
+  const [newColor, setNewColor] = useState("");
+  const [seoData, setSeoData] = useState<{
+    metaTitle?: string;
+    metaDescription?: string;
+    metaKeywords?: string[];
+    ogTitle?: string;
+    ogDescription?: string;
+  } | null>(null);
 
   const {
     register,
     handleSubmit,
-    control,
     watch,
     setValue,
-    getValues,
     formState: { errors },
-  } = useForm<ProductForm>({
+  } = useForm<ProductFormData>({
     resolver: zodResolver(productSchema),
     defaultValues: {
-      in_stock: true,
-      colors: ["Black"],
+      brand: "SmartTime",
+      category: "fitness",
+      stock: 0,
       discount: 0,
-      stock: 50,
-      brand: "SonicPods",
-      noise_cancellation: false,
-      transparency_mode: false,
-      wireless_charging: false,
+      colors: ["Black"],
+      specs: {
+        gps: false,
+        heart_rate: true,
+        spo2: false,
+        sleep_tracking: true,
+        nfc_payment: false,
+      },
     },
-  })
+  });
 
-  const { fields: colorFields, append: appendColor, remove: removeColor } = useFieldArray({
-    control,
-    name: "colors",
-  })
+  const watchedColors = watch("colors") || [];
+  const watchedName = watch("name");
+  const watchedDescription = watch("description");
+  const watchedPrice = watch("price");
+  const watchedBrand = watch("brand");
+  const watchedCategory = watch("category");
+  const watchedSpecs = watch("specs");
 
-  const watchName = watch("name")
-  const watchType = watch("type")
-  const watchPrice = watch("price")
-  const watchDescription = watch("description")
+  const categories = [
+    { id: "fitness", name: "Fitness" },
+    { id: "luxury", name: "Luxury" },
+    { id: "sports", name: "Sports" },
+    { id: "classic", name: "Classic" },
+    { id: "kids", name: "Kids" },
+  ];
 
-  // Generate description using AI
-  const generateDescription = async () => {
-    if (!watchName) {
-      toast.error("Please enter a product name first")
-      return
+  const generateSlug = () => {
+    const name = watchedName;
+    if (name) {
+      const slug = name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      setValue("slug", slug);
     }
-    if (!watchType) {
-      toast.error("Please select a product type first")
-      return
+  };
+
+  const addColor = () => {
+    if (newColor.trim() && !watchedColors.includes(newColor.trim())) {
+      setValue("colors", [...watchedColors, newColor.trim()]);
+      setNewColor("");
     }
+  };
 
-    setGeneratingDescription(true)
-    try {
-      const response = await fetch("/api/ai/generate-description", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: watchName,
-          type: watchType,
-          category: "earbuds",
-          collection: "SonicPods",
-        }),
-      })
+  const removeColor = (color: string) => {
+    setValue("colors", watchedColors.filter((c) => c !== color));
+  };
 
-      const data = await response.json()
-      
-      if (data.success && data.description) {
-        setValue("description", data.description)
-        toast.success("✨ AI generated description!")
-      } else {
-        toast.error(data.error || "Failed to generate description")
-      }
-    } catch (error) {
-      toast.error("Failed to generate description")
-    } finally {
-      setGeneratingDescription(false)
-    }
-  }
-
-  // Generate all SEO content using AI
   const generateSEO = async () => {
-    if (!watchName) {
-      toast.error("Please enter a product name first")
-      return
-    }
-    if (!watchType) {
-      toast.error("Please select a product type first")
-      return
-    }
-    if (!watchPrice) {
-      toast.error("Please enter a price first")
-      return
+    if (!watchedName || !watchedPrice) {
+      toast.error("Please fill in product name and price first");
+      return;
     }
 
-    setGeneratingSEO(true)
+    setIsGeneratingSEO(true);
     try {
       const response = await fetch("/api/ai/generate-seo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: watchName,
-          type: watchType,
-          price: watchPrice,
-          brand: getValues("brand") || "SonicPods",
-          description: watchDescription || "",
+          name: watchedName,
+          description: watchedDescription,
+          price: watchedPrice,
+          brand: watchedBrand,
+          category: watchedCategory,
+          specs: watchedSpecs,
         }),
-      })
+      });
 
-      const data = await response.json()
-      
-      if (data.success && data.seo) {
-        const seo = data.seo as SEOData
-        setValue("meta_title", seo.meta_title)
-        setValue("meta_description", seo.meta_description)
-        setValue("meta_keywords", seo.meta_keywords)
-        setValue("og_title", seo.og_title)
-        setValue("og_description", seo.og_description)
-        setValue("twitter_title", seo.twitter_title)
-        setValue("twitter_description", seo.twitter_description)
-        setValue("seo_title", seo.seo_title)
-        setValue("seo_description", seo.seo_description)
-        
-        // Also set description if empty
-        if (!watchDescription && seo.productDescription) {
-          setValue("description", seo.productDescription)
-        }
-        
-        setSeoGenerated(true)
-        toast.success("✨ AI generated all SEO content!")
-      } else {
-        toast.error(data.error || "Failed to generate SEO content")
-      }
+      if (!response.ok) throw new Error("Failed to generate SEO");
+
+      const data = await response.json();
+      setSeoData(data);
+      toast.success("SEO content generated!");
     } catch (error) {
-      toast.error("Failed to generate SEO content")
+      console.error(error);
+      toast.error("Failed to generate SEO content");
     } finally {
-      setGeneratingSEO(false)
+      setIsGeneratingSEO(false);
     }
-  }
+  };
 
-  const onSubmit = async (data: ProductForm) => {
-    setLoading(true)
+  const generateDescription = async () => {
+    if (!watchedName) {
+      toast.error("Please fill in product name first");
+      return;
+    }
+
+    setIsGeneratingDesc(true);
     try {
-      // Build features object
-      const features: Record<string, any> = {}
-      if (data.battery_life) features.battery_life = data.battery_life
-      if (data.charging_case_battery) features.charging_case_battery = data.charging_case_battery
-      if (data.bluetooth_version) features.bluetooth_version = data.bluetooth_version
-      if (data.driver_size) features.driver_size = data.driver_size
-      if (data.water_resistance) features.water_resistance = data.water_resistance
-      if (data.noise_cancellation) features.noise_cancellation = data.noise_cancellation
-      if (data.transparency_mode) features.transparency_mode = data.transparency_mode
-      if (data.wireless_charging) features.wireless_charging = data.wireless_charging
-      if (data.warranty) features.warranty = data.warranty
+      const response = await fetch("/api/ai/generate-description", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: watchedName,
+          price: watchedPrice,
+          brand: watchedBrand,
+          category: watchedCategory,
+          specs: watchedSpecs,
+        }),
+      });
 
-      const productData: any = {
-        name: data.name,
-        description: data.description,
-        price: data.price,
-        discount: data.discount || 0,
-        stock: data.stock || 50,
-        brand: data.brand || "SonicPods",
-        image: data.image,
-        type: data.type,
-        in_stock: data.in_stock,
-        colors: data.colors,
-        features,
-        // SEO Fields
-        meta_title: data.meta_title,
-        meta_description: data.meta_description,
-        meta_keywords: data.meta_keywords?.split(",").map(k => k.trim()) || [],
-        og_title: data.og_title,
-        og_description: data.og_description,
-        twitter_title: data.twitter_title,
-        twitter_description: data.twitter_description,
-        seo_title: data.seo_title,
-        seo_description: data.seo_description,
-      }
+      if (!response.ok) throw new Error("Failed to generate description");
 
-      const result = await createProduct(productData)
-      if (result.success) {
-        toast.success("🎉 Product created successfully!")
-        router.push("/admin")
-      }
+      const data = await response.json();
+      setValue("description", data.description);
+      toast.success("Description generated!");
     } catch (error) {
-      console.error("Error creating product:", error)
-      toast.error("Failed to create product")
+      console.error(error);
+      toast.error("Failed to generate description");
     } finally {
-      setLoading(false)
+      setIsGeneratingDesc(false);
     }
-  }
+  };
+
+  const onSubmit = async (data: ProductFormData) => {
+    setIsSubmitting(true);
+    try {
+      const productData = {
+        ...data,
+        in_stock: data.stock > 0,
+        images: data.image ? [data.image] : [],
+        meta_title: seoData?.metaTitle,
+        meta_description: seoData?.metaDescription,
+        meta_keywords: seoData?.metaKeywords,
+        og_title: seoData?.ogTitle,
+        og_description: seoData?.ogDescription,
+      };
+
+      await createProduct(productData);
+      toast.success("Product created successfully!");
+      router.push("/admin");
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to create product");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
-    <div className="space-y-6">
+    <main className="min-h-screen pt-8 pb-20">
+      <div className="container mx-auto px-4 max-w-4xl">
       {/* Header */}
-      <div className="flex items-center space-x-4">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-8"
+        >
         <Link
           href="/admin"
-          className="p-2 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors"
+            className="inline-flex items-center gap-2 text-[#a0aec0] hover:text-[#d69e2e] transition-colors mb-4"
         >
-          <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="w-5 h-5" />
+            Back to Dashboard
         </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Add New Product</h1>
-          <p className="text-muted-foreground">Create a new earbuds product with AI-powered SEO</p>
-        </div>
-      </div>
+          <h1 className="text-3xl font-bold text-white font-serif">Add New Smart Watch</h1>
+          <p className="text-[#a0aec0] mt-2">Fill in the details to add a new product</p>
+        </motion.div>
 
-      {/* AI Info Banner */}
-      <div className="bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 border border-primary/20 rounded-xl p-4">
-        <div className="flex items-start gap-3">
-          <Sparkles className="w-5 h-5 text-primary mt-0.5" />
-          <div>
-            <h3 className="font-semibold text-foreground">AI-Powered SEO Generation</h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Click "Generate SEO with AI" to automatically create meta title, description, OpenGraph tags, 
-              Twitter cards, and SEO-optimized content for better search engine visibility.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Form */}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+          {/* Basic Info */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className="bg-card rounded-xl border border-border p-6"
-      >
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          {/* Basic Information */}
+            transition={{ delay: 0.1 }}
+            className="p-6 rounded-2xl bg-[#1a1a24] border border-[#2d3748]"
+          >
+            <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
+              <Watch className="w-5 h-5 text-[#d69e2e]" />
+              Basic Information
+            </h2>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-2">
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
                 Product Name *
               </label>
               <input
+                  type="text"
                 {...register("name")}
-                type="text"
-                className="w-full px-4 py-3 bg-secondary border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-foreground placeholder:text-muted-foreground"
-                placeholder="e.g. SonicPods Pro Max"
+                  onBlur={generateSlug}
+                  placeholder="e.g., SmartTime Pro Ultra"
+                  className="input-field"
               />
               {errors.name && (
-                <p className="mt-1 text-sm text-destructive">{errors.name.message}</p>
+                  <p className="text-red-400 text-sm mt-1">{errors.name.message}</p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-foreground mb-2">
-                Brand
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Slug *
               </label>
               <input
-                {...register("brand")}
-                type="text"
-                className="w-full px-4 py-3 bg-secondary border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-foreground placeholder:text-muted-foreground"
-                placeholder="e.g. SonicPods"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-2">
-                Price (PKR) *
-              </label>
-              <input
-                {...register("price", { valueAsNumber: true })}
-                type="number"
-                step="1"
-                min="0"
-                className="w-full px-4 py-3 bg-secondary border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-foreground placeholder:text-muted-foreground"
-                placeholder="24999"
-              />
-              {errors.price && (
-                <p className="mt-1 text-sm text-destructive">{errors.price.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-2">
-                Discount (PKR)
-              </label>
-              <input
-                {...register("discount", { valueAsNumber: true })}
-                type="number"
-                step="1"
-                min="0"
-                className="w-full px-4 py-3 bg-secondary border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-foreground placeholder:text-muted-foreground"
-                placeholder="2000"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-2">
-                Stock Quantity
-              </label>
-              <input
-                {...register("stock", { valueAsNumber: true })}
-                type="number"
-                step="1"
-                min="0"
-                className="w-full px-4 py-3 bg-secondary border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-foreground placeholder:text-muted-foreground"
-                placeholder="50"
-              />
-            </div>
-          </div>
-
-          {/* Type Selection */}
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
-              Product Type *
-            </label>
-            <div className="grid grid-cols-3 gap-4">
-              {[
-                { value: "wireless", label: "Wireless", icon: Headphones, color: "cyan" },
-                { value: "gaming", label: "Gaming", icon: Zap, color: "red" },
-                { value: "anc", label: "ANC", icon: Volume2, color: "purple" },
-              ].map((type) => {
-                const isSelected = watchType === type.value
-                const Icon = type.icon
-                return (
-                  <label
-                    key={type.value}
-                    className={`flex items-center justify-center gap-2 p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                      isSelected
-                        ? "border-primary bg-primary/10"
-                        : "border-border hover:border-primary/50"
-                    }`}
-                  >
-                    <input
-                      {...register("type")}
-                      type="radio"
-                      value={type.value}
-                      className="sr-only"
-                    />
-                    <Icon className={`w-5 h-5 ${isSelected ? "text-primary" : "text-muted-foreground"}`} />
-                    <span className={`font-medium ${isSelected ? "text-foreground" : "text-muted-foreground"}`}>
-                      {type.label}
-                    </span>
-                  </label>
-                )
-              })}
-            </div>
-            {errors.type && (
-              <p className="mt-1 text-sm text-destructive">{errors.type.message}</p>
-            )}
-          </div>
-
-          {/* Description with AI Generate Button */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="block text-sm font-medium text-foreground">
-                Description *
-              </label>
-              <button
-                type="button"
-                onClick={generateDescription}
-                disabled={generatingDescription || !watchName || !watchType}
-                className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-primary bg-primary/10 rounded-lg hover:bg-primary/20 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                {generatingDescription ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4" />
-                    Generate with AI
-                  </>
+                  type="text"
+                  {...register("slug")}
+                  placeholder="smarttime-pro-ultra"
+                  className="input-field"
+                />
+                {errors.slug && (
+                  <p className="text-red-400 text-sm mt-1">{errors.slug.message}</p>
                 )}
-              </button>
+          </div>
+
+            <div>
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Brand
+              </label>
+                <input
+                  type="text"
+                  {...register("brand")}
+                  placeholder="SmartTime"
+                  className="input-field"
+                />
             </div>
-            <textarea
-              {...register("description")}
-              rows={4}
-              className="w-full px-4 py-3 bg-secondary border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-foreground placeholder:text-muted-foreground"
-              placeholder="Enter product description or click 'Generate with AI' to auto-generate"
-            />
-            {errors.description && (
-              <p className="mt-1 text-sm text-destructive">{errors.description.message}</p>
+
+            <div>
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Category
+              </label>
+                <select {...register("category")} className="input-field">
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            <div>
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Image URL
+              </label>
+              <input
+                  type="url"
+                  {...register("image")}
+                  placeholder="https://example.com/image.jpg"
+                  className="input-field"
+                />
+          </div>
+
+          <div>
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Price (₨) *
+              </label>
+                <input
+                  type="number"
+                  {...register("price", { valueAsNumber: true })}
+                  placeholder="29999"
+                  className="input-field"
+                />
+                {errors.price && (
+                  <p className="text-red-400 text-sm mt-1">{errors.price.message}</p>
             )}
           </div>
 
-          {/* Image URL */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
-              Image URL *
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Discount (₨)
             </label>
             <input
-              {...register("image")}
-              type="url"
-              className="w-full px-4 py-3 bg-secondary border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-foreground placeholder:text-muted-foreground"
-              placeholder="https://example.com/image.jpg"
-            />
-            {errors.image && (
-              <p className="mt-1 text-sm text-destructive">{errors.image.message}</p>
-            )}
+                  type="number"
+                  {...register("discount", { valueAsNumber: true })}
+                  placeholder="5000"
+                  className="input-field"
+                />
           </div>
 
-          {/* Technical Specifications */}
-          <div className="border-t border-border pt-6">
-            <h3 className="text-lg font-semibold text-foreground mb-4">Technical Specifications</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Stock
+                </label>
+              <input
+                  type="number"
+                  {...register("stock", { valueAsNumber: true })}
+                  placeholder="100"
+                  className="input-field"
+                />
+          </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Colors
+            </label>
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {watchedColors.map((color) => (
+                    <span
+                      key={color}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#d69e2e]/20 text-[#d69e2e] text-sm"
+                    >
+                      {color}
+                      <button
+                        type="button"
+                        onClick={() => removeColor(color)}
+                        className="hover:text-red-400"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newColor}
+                    onChange={(e) => setNewColor(e.target.value)}
+                    placeholder="Add color..."
+                    className="input-field flex-1"
+                    onKeyPress={(e) => e.key === "Enter" && (e.preventDefault(), addColor())}
+                  />
+                  <button
+                    type="button"
+                    onClick={addColor}
+                    className="px-4 py-2 rounded-xl bg-[#d69e2e]/20 text-[#d69e2e] hover:bg-[#d69e2e]/30 transition-colors"
+                  >
+                    <Plus className="w-5 h-5" />
+                  </button>
+                </div>
+          </div>
+
+              <div className="md:col-span-2">
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-medium text-[#a0aec0]">
+                    Description
+            </label>
+                  <button
+                    type="button"
+                    onClick={generateDescription}
+                    disabled={isGeneratingDesc}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1a365d]/50 text-[#4299e1] hover:bg-[#1a365d] transition-colors text-sm"
+                  >
+                    {isGeneratingDesc ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-4 h-4" />
+                    )}
+                    Generate with AI
+                  </button>
+                </div>
+                <textarea
+                  {...register("description")}
+                  rows={5}
+                  placeholder="Product description..."
+                  className="input-field resize-none"
+                />
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Specifications */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="p-6 rounded-2xl bg-[#1a1a24] border border-[#2d3748]"
+          >
+            <h2 className="text-xl font-bold text-white mb-6">Technical Specifications</h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Display Size
+                </label>
+                <input
+                  type="text"
+                  {...register("specs.display_size")}
+                  placeholder="1.9 inch"
+                  className="input-field"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Display Type
+                </label>
+                <input
+                  type="text"
+                  {...register("specs.display_type")}
+                  placeholder="AMOLED"
+                  className="input-field"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Resolution
+                </label>
+                <input
+                  type="text"
+                  {...register("specs.resolution")}
+                  placeholder="454x454"
+                  className="input-field"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
                   Battery Life
                 </label>
                 <input
-                  {...register("battery_life")}
                   type="text"
-                  className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                  placeholder="e.g. 8 hours"
+                  {...register("specs.battery_life")}
+                  placeholder="7 days"
+                  className="input-field"
                 />
               </div>
+
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">
-                  Case Battery
-                </label>
-                <input
-                  {...register("charging_case_battery")}
-                  type="text"
-                  className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                  placeholder="e.g. 30 hours"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">
-                  Bluetooth Version
-                </label>
-                <input
-                  {...register("bluetooth_version")}
-                  type="text"
-                  className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                  placeholder="e.g. 5.3"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">
-                  Driver Size
-                </label>
-                <input
-                  {...register("driver_size")}
-                  type="text"
-                  className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                  placeholder="e.g. 11mm"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
                   Water Resistance
                 </label>
                 <input
-                  {...register("water_resistance")}
                   type="text"
-                  className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                  placeholder="e.g. IPX4"
+                  {...register("specs.water_resistance")}
+                  placeholder="5ATM"
+                  className="input-field"
                 />
               </div>
+
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Bluetooth
+                </label>
+                <input
+                  type="text"
+                  {...register("specs.bluetooth")}
+                  placeholder="5.2"
+                  className="input-field"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Strap Material
+                </label>
+                <input
+                  type="text"
+                  {...register("specs.strap_material")}
+                  placeholder="Silicone"
+                  className="input-field"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                  Case Material
+                </label>
+                <input
+                  type="text"
+                  {...register("specs.case_material")}
+                  placeholder="Aluminum"
+                  className="input-field"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#a0aec0] mb-2">
                   Warranty
                 </label>
                 <input
-                  {...register("warranty")}
                   type="text"
-                  className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                  placeholder="e.g. 1 year"
+                  {...register("specs.warranty")}
+                  placeholder="2 years"
+                  className="input-field"
                 />
               </div>
             </div>
 
             {/* Feature Toggles */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-              <label className="flex items-center gap-3 p-3 bg-secondary rounded-lg cursor-pointer">
-                <input
-                  {...register("noise_cancellation")}
-                  type="checkbox"
-                  className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
-                />
-                <span className="text-sm text-foreground">Noise Cancellation</span>
-              </label>
-              <label className="flex items-center gap-3 p-3 bg-secondary rounded-lg cursor-pointer">
-                <input
-                  {...register("transparency_mode")}
-                  type="checkbox"
-                  className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
-                />
-                <span className="text-sm text-foreground">Transparency Mode</span>
-              </label>
-              <label className="flex items-center gap-3 p-3 bg-secondary rounded-lg cursor-pointer">
-                <input
-                  {...register("wireless_charging")}
-                  type="checkbox"
-                  className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
-                />
-                <span className="text-sm text-foreground">Wireless Charging</span>
-              </label>
-              <label className="flex items-center gap-3 p-3 bg-secondary rounded-lg cursor-pointer">
-                <input
-                  {...register("in_stock")}
-                  type="checkbox"
-                  className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
-                />
-                <span className="text-sm text-foreground">In Stock</span>
-              </label>
-            </div>
-          </div>
-
-          {/* Colors */}
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
-              Available Colors *
-            </label>
-            <div className="space-y-2">
-              {colorFields.map((field, index) => (
-                <div key={field.id} className="flex items-center space-x-2">
-                  <input
-                    {...register(`colors.${index}`)}
-                    type="text"
-                    className="flex-1 px-3 py-2 bg-secondary border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                    placeholder="Enter color"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeColor(index)}
-                    className="p-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
+            <div className="mt-6 pt-6 border-t border-[#2d3748]">
+              <h3 className="text-lg font-semibold text-white mb-4">Features</h3>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                {[
+                  { key: "gps", label: "GPS" },
+                  { key: "heart_rate", label: "Heart Rate" },
+                  { key: "spo2", label: "SpO2" },
+                  { key: "sleep_tracking", label: "Sleep Tracking" },
+                  { key: "nfc_payment", label: "NFC Payment" },
+                ].map((feature) => (
+                  <label
+                    key={feature.key}
+                    className="flex items-center gap-2 p-3 rounded-xl bg-[#12121a] border border-[#2d3748] cursor-pointer hover:border-[#d69e2e]/50 transition-colors"
                   >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                onClick={() => appendColor("")}
-                className="flex items-center gap-2 text-primary hover:text-primary/80 transition-colors"
-              >
-                <Plus className="h-4 w-4" />
-                <span className="text-sm">Add Color</span>
-              </button>
-            </div>
-            {errors.colors && (
-              <p className="mt-1 text-sm text-destructive">{errors.colors.message}</p>
-            )}
-          </div>
-
-          {/* ============================================= */}
-          {/* AI-Generated SEO Section */}
-          {/* ============================================= */}
-          <div className="border-t border-border pt-6">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-primary to-accent rounded-lg">
-                  <Wand2 className="w-5 h-5 text-primary-foreground" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-foreground">AI-Generated SEO Content</h3>
-                  <p className="text-sm text-muted-foreground">Auto-generate meta tags and social sharing content</p>
-                </div>
+                    <input
+                      type="checkbox"
+                      {...register(`specs.${feature.key}` as const)}
+                      className="w-4 h-4 rounded border-[#2d3748] bg-[#1a1a24] text-[#d69e2e] focus:ring-[#d69e2e] focus:ring-offset-0"
+                    />
+                    <span className="text-sm text-[#a0aec0]">{feature.label}</span>
+                  </label>
+                ))}
               </div>
+            </div>
+          </motion.div>
+
+          {/* SEO Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="p-6 rounded-2xl bg-[#1a1a24] border border-[#2d3748]"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-bold text-white">SEO & Meta Tags</h2>
               <button
                 type="button"
                 onClick={generateSEO}
-                disabled={generatingSEO || !watchName || !watchType || !watchPrice}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-accent text-primary-foreground font-medium rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                disabled={isGeneratingSEO}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#d69e2e] to-[#b7791f] text-[#0a0a0f] font-semibold hover:shadow-lg hover:shadow-[#d69e2e]/30 transition-all duration-200"
               >
-                {generatingSEO ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Generating SEO...
-                  </>
+                {isGeneratingSEO ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
-                  <>
-                    <Wand2 className="w-4 h-4" />
-                    Generate SEO with AI
-                  </>
+                  <Sparkles className="w-5 h-5" />
                 )}
+                Generate SEO with AI
               </button>
             </div>
 
-            {seoGenerated && (
-              <div className="mb-4 p-3 bg-green-500/10 border border-green-500/20 rounded-lg">
-                <p className="text-sm text-green-400 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4" />
-                  SEO content generated! You can edit the fields below before saving.
-                </p>
+            {seoData && (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                    Meta Title
+                  </label>
+                  <div className="p-3 rounded-xl bg-[#12121a] border border-[#2d3748] text-white">
+                    {seoData.metaTitle}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                    Meta Description
+                  </label>
+                  <div className="p-3 rounded-xl bg-[#12121a] border border-[#2d3748] text-white">
+                    {seoData.metaDescription}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                    Keywords
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {seoData.metaKeywords?.map((keyword) => (
+                      <span
+                        key={keyword}
+                        className="px-3 py-1 rounded-full bg-[#1a365d]/50 text-[#4299e1] text-sm"
+                      >
+                        {keyword}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                      OG Title
+                    </label>
+                    <div className="p-3 rounded-xl bg-[#12121a] border border-[#2d3748] text-white text-sm">
+                      {seoData.ogTitle}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-[#a0aec0] mb-2">
+                      OG Description
+                    </label>
+                    <div className="p-3 rounded-xl bg-[#12121a] border border-[#2d3748] text-white text-sm">
+                      {seoData.ogDescription}
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
-            {/* Meta Tags Section */}
-            <div className="space-y-6">
-              <div className="bg-secondary/50 rounded-xl p-5 border border-border">
-                <div className="flex items-center gap-2 mb-4">
-                  <Search className="w-5 h-5 text-primary" />
-                  <h4 className="font-semibold text-foreground">Meta Tags (Search Engines)</h4>
-                </div>
-                
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
-                      Meta Title <span className="text-xs">(50-60 chars recommended)</span>
-                    </label>
-                    <input
-                      {...register("meta_title")}
-                      type="text"
-                      className="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                      placeholder="e.g. SonicPods Pro Max - Buy Wireless Earbuds Online Pakistan"
-                    />
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {watch("meta_title")?.length || 0}/60 characters
-                    </p>
-                  </div>
+            {!seoData && (
+              <p className="text-[#718096] text-center py-8">
+                Click &quot;Generate SEO with AI&quot; to create optimized meta tags
+              </p>
+            )}
+          </motion.div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
-                      Meta Description <span className="text-xs">(150-160 chars recommended)</span>
-                    </label>
-                    <textarea
-                      {...register("meta_description")}
-                      rows={2}
-                      className="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                      placeholder="e.g. Get SonicPods Pro Max for Rs. 24,999. Premium wireless earbuds with ANC. Free delivery across Pakistan!"
-                    />
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {watch("meta_description")?.length || 0}/160 characters
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
-                      Meta Keywords <span className="text-xs">(comma separated)</span>
-                    </label>
-                    <input
-                      {...register("meta_keywords")}
-                      type="text"
-                      className="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                      placeholder="e.g. wireless earbuds, earpods pakistan, bluetooth earphones, anc earbuds"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* OpenGraph Section */}
-              <div className="bg-secondary/50 rounded-xl p-5 border border-border">
-                <div className="flex items-center gap-2 mb-4">
-                  <Share2 className="w-5 h-5 text-blue-400" />
-                  <h4 className="font-semibold text-foreground">OpenGraph Tags (Facebook/LinkedIn)</h4>
-                </div>
-                
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
-                      OG Title
-                    </label>
-                    <input
-                      {...register("og_title")}
-                      type="text"
-                      className="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                      placeholder="e.g. SonicPods Pro Max - Premium Wireless Earbuds"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
-                      OG Description
-                    </label>
-                    <textarea
-                      {...register("og_description")}
-                      rows={2}
-                      className="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                      placeholder="Description shown when sharing on Facebook/LinkedIn"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Twitter Card Section */}
-              <div className="bg-secondary/50 rounded-xl p-5 border border-border">
-                <div className="flex items-center gap-2 mb-4">
-                  <Twitter className="w-5 h-5 text-sky-400" />
-                  <h4 className="font-semibold text-foreground">Twitter Card</h4>
-                </div>
-                
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
-                      Twitter Title
-                    </label>
-                    <input
-                      {...register("twitter_title")}
-                      type="text"
-                      className="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                      placeholder="e.g. SonicPods Pro Max | Premium Audio"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
-                      Twitter Description
-                    </label>
-                    <textarea
-                      {...register("twitter_description")}
-                      rows={2}
-                      className="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                      placeholder="Description shown when sharing on Twitter"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* SEO Content Section */}
-              <div className="bg-secondary/50 rounded-xl p-5 border border-border">
-                <div className="flex items-center gap-2 mb-4">
-                  <Eye className="w-5 h-5 text-green-400" />
-                  <h4 className="font-semibold text-foreground">SEO Content (Page Display)</h4>
-                </div>
-                
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
-                      SEO Title (H1 Heading)
-                    </label>
-                    <input
-                      {...register("seo_title")}
-                      type="text"
-                      className="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                      placeholder="e.g. SonicPods Pro Max - Premium ANC Wireless Earbuds"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
-                      SEO Description (Intro Paragraph)
-                    </label>
-                    <textarea
-                      {...register("seo_description")}
-                      rows={3}
-                      className="w-full px-4 py-3 bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground"
-                      placeholder="SEO-optimized introduction paragraph for the product page"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Form Actions */}
-          <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-border">
+          {/* Submit Button */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="flex justify-end gap-4"
+          >
             <Link
               href="/admin"
-              className="px-6 py-3 text-center text-foreground bg-secondary rounded-lg hover:bg-secondary/80 transition-colors"
+              className="px-6 py-3 rounded-xl border-2 border-[#2d3748] text-[#a0aec0] font-semibold hover:border-[#d69e2e] hover:text-[#d69e2e] transition-all duration-200"
             >
               Cancel
             </Link>
             <button
               type="submit"
-              disabled={loading}
-              className="flex-1 sm:flex-none px-6 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2"
+              disabled={isSubmitting}
+              className="inline-flex items-center gap-2 px-8 py-3 rounded-xl bg-gradient-to-r from-[#d69e2e] to-[#b7791f] text-[#0a0a0f] font-semibold hover:shadow-lg hover:shadow-[#d69e2e]/30 transition-all duration-200 disabled:opacity-50"
             >
-              {loading ? (
+              {isSubmitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-5 h-5 animate-spin" />
                   Creating...
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4" />
+                  <Upload className="w-5 h-5" />
                   Create Product
                 </>
               )}
             </button>
-          </div>
+          </motion.div>
         </form>
-      </motion.div>
     </div>
-  )
+    </main>
+  );
 }

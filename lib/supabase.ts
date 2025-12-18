@@ -133,12 +133,12 @@ export interface Database {
           postal_code: string | null
           items: {
             product_id: string
-            product_name: string
+            name: string
             quantity: number
             price: number
           }[]
-          total_amount: number
-          status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled'
+          total_price: number
+          status: 'pending' | 'paid' | 'packed' | 'shipped' | 'out_for_delivery' | 'delivered' | 'cancelled'
           created_at: string
           updated_at: string
         }
@@ -153,12 +153,12 @@ export interface Database {
           postal_code?: string | null
           items: {
             product_id: string
-            product_name: string
+            name: string
             quantity: number
             price: number
           }[]
-          total_amount: number
-          status?: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled'
+          total_price: number
+          status?: 'pending' | 'paid' | 'packed' | 'shipped' | 'out_for_delivery' | 'delivered' | 'cancelled'
           created_at?: string
           updated_at?: string
         }
@@ -173,12 +173,12 @@ export interface Database {
           postal_code?: string | null
           items?: {
             product_id: string
-            product_name: string
+            name: string
             quantity: number
             price: number
           }[]
-          total_amount?: number
-          status?: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled'
+          total_price?: number
+          status?: 'pending' | 'paid' | 'packed' | 'shipped' | 'out_for_delivery' | 'delivered' | 'cancelled'
           created_at?: string
           updated_at?: string
         }

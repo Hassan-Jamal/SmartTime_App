@@ -3,99 +3,99 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* SonicPods - Premium Earpods Store Theme */
-/* Modern, minimal, tech-oriented design */
+/* SmartTime - Premium Smart Watch Store Theme */
+/* Modern, elegant, tech-oriented design with Gold & Navy */
 
 :root {
-  /* Dark theme with cyan/teal accents - tech feel */
-  --background: #0a0a0b;
-  --foreground: #fafafa;
-  --card: #141416;
-  --card-foreground: #fafafa;
-  --popover: #141416;
-  --popover-foreground: #fafafa;
+  /* Dark theme with Gold/Navy accents - premium watch feel */
+  --background: #0a0a0f;
+  --foreground: #f7fafc;
+  --card: #12121a;
+  --card-foreground: #f7fafc;
+  --popover: #12121a;
+  --popover-foreground: #f7fafc;
   
-  /* Primary - Cyan/Teal for tech feel */
-  --primary: #06b6d4;
-  --primary-foreground: #0a0a0b;
+  /* Primary - Gold for luxury watch feel */
+  --primary: #d69e2e;
+  --primary-foreground: #0a0a0f;
   
-  /* Secondary - Subtle gray */
-  --secondary: #1f1f23;
-  --secondary-foreground: #fafafa;
+  /* Secondary - Navy blue */
+  --secondary: #1a1a24;
+  --secondary-foreground: #f7fafc;
   
   /* Muted */
-  --muted: #1f1f23;
-  --muted-foreground: #71717a;
+  --muted: #1a1a24;
+  --muted-foreground: #718096;
   
-  /* Accent - Electric blue */
-  --accent: #3b82f6;
-  --accent-foreground: #fafafa;
+  /* Accent - Deep Blue */
+  --accent: #1a365d;
+  --accent-foreground: #f7fafc;
   
   /* Destructive */
-  --destructive: #ef4444;
-  --destructive-foreground: #fafafa;
+  --destructive: #f56565;
+  --destructive-foreground: #f7fafc;
   
   /* Border & Input */
-  --border: #27272a;
-  --input: #27272a;
-  --ring: #06b6d4;
+  --border: #2d3748;
+  --input: #2d3748;
+  --ring: #d69e2e;
   
   /* Chart colors */
-  --chart-1: #06b6d4;
-  --chart-2: #3b82f6;
-  --chart-3: #8b5cf6;
-  --chart-4: #f59e0b;
-  --chart-5: #10b981;
+  --chart-1: #d69e2e;
+  --chart-2: #4299e1;
+  --chart-3: #48bb78;
+  --chart-4: #ed8936;
+  --chart-5: #9f7aea;
   
   --radius: 0.75rem;
   
   /* Sidebar */
-  --sidebar: #0f0f11;
-  --sidebar-foreground: #fafafa;
-  --sidebar-primary: #06b6d4;
-  --sidebar-primary-foreground: #0a0a0b;
-  --sidebar-accent: #1f1f23;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: #27272a;
-  --sidebar-ring: #06b6d4;
+  --sidebar: #0f0f14;
+  --sidebar-foreground: #f7fafc;
+  --sidebar-primary: #d69e2e;
+  --sidebar-primary-foreground: #0a0a0f;
+  --sidebar-accent: #1a1a24;
+  --sidebar-accent-foreground: #f7fafc;
+  --sidebar-border: #2d3748;
+  --sidebar-ring: #d69e2e;
 }
 
 /* Light theme variant */
 .light {
-  --background: #ffffff;
-  --foreground: #0a0a0b;
+  --background: #f8fafc;
+  --foreground: #1a202c;
   --card: #ffffff;
-  --card-foreground: #0a0a0b;
+  --card-foreground: #1a202c;
   --popover: #ffffff;
-  --popover-foreground: #0a0a0b;
-  --primary: #0891b2;
+  --popover-foreground: #1a202c;
+  --primary: #b7791f;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #0a0a0b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #2563eb;
+  --secondary: #edf2f7;
+  --secondary-foreground: #1a202c;
+  --muted: #edf2f7;
+  --muted-foreground: #718096;
+  --accent: #2c5282;
   --accent-foreground: #ffffff;
-  --destructive: #dc2626;
+  --destructive: #e53e3e;
   --destructive-foreground: #ffffff;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --ring: #0891b2;
-  --sidebar: #fafafa;
-  --sidebar-foreground: #0a0a0b;
-  --sidebar-primary: #0891b2;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #b7791f;
+  --sidebar: #f7fafc;
+  --sidebar-foreground: #1a202c;
+  --sidebar-primary: #b7791f;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f4f4f5;
-  --sidebar-accent-foreground: #0a0a0b;
-  --sidebar-border: #e4e4e7;
-  --sidebar-ring: #0891b2;
+  --sidebar-accent: #edf2f7;
+  --sidebar-accent-foreground: #1a202c;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #b7791f;
 }
 
 @theme inline {
-  /* Premium fonts - Outfit for headings, DM Sans for body */
-  --font-sans: "DM Sans", "Inter", system-ui, sans-serif;
+  /* Premium fonts - Playfair Display for headings, Inter for body */
+  --font-sans: "Inter", "DM Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", monospace;
-  --font-display: "Outfit", "DM Sans", system-ui, sans-serif;
+  --font-display: "Playfair Display", "Outfit", serif;
   
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -121,10 +121,6 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -133,118 +129,248 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  
-  body {
-    @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
-  }
-  
-  /* Custom scrollbar for dark theme */
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  
-  ::-webkit-scrollbar-track {
-    background: var(--secondary);
-    border-radius: 4px;
-  }
-  
-  ::-webkit-scrollbar-thumb {
-    background: var(--muted-foreground);
-    border-radius: 4px;
-  }
-  
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--primary);
-  }
+/* Base styles */
+* {
+  @apply border-border;
 }
 
-@layer utilities {
-  /* Gradient backgrounds */
-  .bg-gradient-radial {
-    background: radial-gradient(ellipse at center, var(--tw-gradient-from) 0%, var(--tw-gradient-to) 100%);
-  }
-  
-  .bg-gradient-tech {
-    background: linear-gradient(135deg, #0a0a0b 0%, #141416 50%, #1a1a1d 100%);
-  }
-  
-  .bg-gradient-glow {
-    background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(6, 182, 212, 0.15), transparent);
-  }
-  
-  /* Glass effect */
-  .glass {
-    background: rgba(20, 20, 22, 0.8);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  
-  /* Glow effects */
-  .glow-primary {
-    box-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
-  }
-  
-  .glow-accent {
-    box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
-  }
-  
-  .text-glow {
-    text-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
-  }
-  
-  /* Animated gradient border */
-  .border-gradient {
-    position: relative;
-    background: var(--card);
-    border-radius: var(--radius);
-  }
-  
-  .border-gradient::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: calc(var(--radius) + 1px);
-    background: linear-gradient(135deg, var(--primary), var(--accent), var(--primary));
-    z-index: -1;
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-background text-foreground;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Premium tech background pattern */
+.bg-tech-pattern {
+  background-image: 
+    radial-gradient(ellipse at 20% 20%, rgba(26, 54, 93, 0.12) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(214, 158, 46, 0.06) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(45, 55, 72, 0.03) 0%, transparent 70%);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+/* Selection */
+::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Glass effect */
+.glass-effect {
+  background: rgba(18, 18, 26, 0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Product card hover effect */
+.product-card {
+  @apply bg-card rounded-xl border border-border overflow-hidden transition-all duration-300;
+  position: relative;
+}
+
+.product-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, transparent, rgba(214, 158, 46, 0.3), transparent);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.product-card:hover {
+  @apply shadow-xl;
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(214, 158, 46, 0.15);
+}
+
+.product-card:hover::before {
+  opacity: 1;
+}
+
+/* Premium button styles */
+.btn-primary {
+  @apply bg-primary text-primary-foreground font-semibold px-6 py-3 rounded-lg;
+  background: linear-gradient(135deg, #b7791f 0%, #d69e2e 50%, #ecc94b 100%);
+  transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(214, 158, 46, 0.35);
+}
+
+/* Badge styles */
+.badge-sale {
+  @apply bg-destructive text-destructive-foreground text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full;
+}
+
+.badge-premium {
+  @apply text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full;
+  background: linear-gradient(135deg, #b7791f 0%, #d69e2e 50%, #ecc94b 100%);
+  color: #0a0a0f;
+}
+
+/* Section titles */
+.section-title {
+  @apply text-3xl md:text-4xl font-bold text-center mb-4;
+  font-family: var(--font-display);
+  background: linear-gradient(135deg, var(--foreground) 0%, var(--primary) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.section-subtitle {
+  @apply text-center text-muted-foreground text-lg max-w-2xl mx-auto mb-12;
+}
+
+/* Navigation link */
+.nav-link {
+  @apply text-muted-foreground font-medium px-4 py-2 rounded-lg transition-colors;
+}
+
+.nav-link:hover {
+  @apply text-primary bg-primary/10;
+}
+
+/* Input field */
+.input-field {
+  @apply w-full px-4 py-3 bg-secondary border border-border rounded-xl text-foreground;
+  @apply placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50;
+  transition: all 0.2s ease;
+}
+
+/* Spec grid for watches */
+.specs-grid {
+  @apply grid grid-cols-2 md:grid-cols-4 gap-4 p-6 bg-card rounded-xl border border-border;
+}
+
+.spec-item {
+  @apply flex flex-col items-center gap-2 p-4 bg-secondary rounded-lg text-center;
+}
+
+.spec-label {
+  @apply text-xs text-muted-foreground uppercase tracking-wide;
+}
+
+.spec-value {
+  @apply text-lg font-semibold text-primary;
+}
+
+/* Order tracking timeline */
+.tracking-timeline {
+  @apply flex flex-col gap-4 p-6 bg-card rounded-xl border border-border;
+}
+
+.tracking-step {
+  @apply flex items-start gap-4 p-4 rounded-lg transition-all;
+}
+
+.tracking-step.completed {
+  @apply bg-green-500/10 border border-green-500/20;
+}
+
+.tracking-step.current {
+  @apply bg-primary/10 border border-primary/20;
+}
+
+.tracking-step.pending {
+  @apply bg-secondary;
+}
+
+.tracking-icon {
+  @apply w-10 h-10 rounded-full flex items-center justify-center text-lg;
+}
+
+.tracking-step.completed .tracking-icon {
+  @apply bg-green-500 text-white;
+}
+
+.tracking-step.current .tracking-icon {
+  @apply bg-primary text-primary-foreground;
+}
+
+.tracking-step.pending .tracking-icon {
+  @apply bg-muted text-muted-foreground;
+}
+
+/* Watch glow animation */
+.watch-glow {
+  position: relative;
+}
+
+.watch-glow::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 90deg,
+    var(--primary) 90deg 180deg,
+    transparent 180deg 270deg,
+    var(--accent) 270deg 360deg
+  );
+  animation: watchRotate 4s linear infinite;
+  z-index: -1;
+  opacity: 0.5;
+}
+
+@keyframes watchRotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from {
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transform: translateY(20px);
   }
-  
-  .border-gradient:hover::before {
+  to {
     opacity: 1;
-  }
-  
-  /* Tech pattern background */
-  .bg-tech-pattern {
-    background-image: 
-      radial-gradient(circle at 25% 25%, rgba(6, 182, 212, 0.03) 0%, transparent 50%),
-      radial-gradient(circle at 75% 75%, rgba(59, 130, 246, 0.03) 0%, transparent 50%);
-  }
-  
-  /* Dot grid pattern */
-  .bg-dot-grid {
-    background-image: radial-gradient(circle, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-    background-size: 24px 24px;
+    transform: translateY(0);
   }
 }
 
-/* Custom animations */
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
-}
-
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 20px rgba(6, 182, 212, 0.3); }
-  50% { box-shadow: 0 0 40px rgba(6, 182, 212, 0.6); }
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 }
 
 @keyframes shimmer {
@@ -252,65 +378,29 @@
   100% { background-position: 200% 0; }
 }
 
-.animate-float {
-  animation: float 6s ease-in-out infinite;
+.animate-fade-in {
+  animation: fadeInUp 0.6s ease forwards;
 }
 
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
+.animate-pulse {
+  animation: pulse 2s ease-in-out infinite;
 }
 
-.animate-shimmer {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.1) 50%,
-    transparent 100%
-  );
+.skeleton {
+  background: linear-gradient(90deg, var(--secondary) 0%, var(--muted) 50%, var(--secondary) 100%);
   background-size: 200% 100%;
-  animation: shimmer 2s infinite;
+  animation: shimmer 1.5s infinite;
 }
 
-/* Product card hover effects */
-.product-card {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+/* Focus visible */
+*:focus-visible {
+  @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
 }
 
-.product-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 
-    0 20px 40px rgba(0, 0, 0, 0.3),
-    0 0 30px rgba(6, 182, 212, 0.1);
-}
-
-/* Button hover glow */
-.btn-glow {
-  position: relative;
-  overflow: hidden;
-}
-
-.btn-glow::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, transparent, rgba(255, 255, 255, 0.1), transparent);
-  transform: translateX(-100%);
-  transition: transform 0.5s ease;
-}
-
-.btn-glow:hover::after {
-  transform: translateX(100%);
-}
-
-/* Heading styles */
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
-
-/* Selection color */
-::selection {
-  background: rgba(6, 182, 212, 0.3);
-  color: white;
+/* Print styles */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
 }

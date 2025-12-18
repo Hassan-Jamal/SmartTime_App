@@ -11,7 +11,12 @@ import {
   LogOut,
   Menu,
   X,
-  Headphones,
+  Watch,
+  Users,
+  BarChart3,
+  Settings,
+  Package,
+  TrendingUp,
 } from "lucide-react";
 import { Toaster } from "react-hot-toast";
 
@@ -72,8 +77,12 @@ export default function AdminLayout({
 
   const navigation = [
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
+    { name: "Products", href: "/admin/products", icon: Package },
     { name: "Add Product", href: "/admin/add-product", icon: Plus },
     { name: "Orders", href: "/admin/orders", icon: ShoppingBag },
+    { name: "Customers", href: "/admin/customers", icon: Users },
+    { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
+    { name: "Settings", href: "/admin/settings", icon: Settings },
   ];
 
   return (
@@ -89,10 +98,10 @@ export default function AdminLayout({
         <div className="flex items-center justify-between h-16 px-6 border-b border-border">
           <Link href="/admin" className="flex items-center space-x-3">
             <div className="w-8 h-8 bg-gradient-to-br from-primary to-accent rounded-lg flex items-center justify-center">
-              <Headphones className="h-4 w-4 text-primary-foreground" />
+              <Watch className="h-4 w-4 text-primary-foreground" />
             </div>
             <span className="text-lg font-bold text-foreground">
-              Sonic<span className="text-primary">Admin</span>
+              Smart<span className="text-primary">Admin</span>
             </span>
           </Link>
           <button

@@ -30,9 +30,9 @@ export interface Order {
   address: string
   city?: string
   postal_code?: string
-  items: Array<{ productId: string; quantity: number; price: number }>
-  total_amount: number
-  status: "pending" | "processing" | "shipped" | "delivered" | "cancelled"
+  items: Array<{ product_id: string; name: string; quantity: number; price: number }>
+  total_price: number
+  status: "pending" | "paid" | "packed" | "shipped" | "out_for_delivery" | "delivered" | "cancelled"
   created_at: string
   updated_at: string
 }

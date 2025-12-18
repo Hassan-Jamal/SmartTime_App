@@ -1,11 +1,11 @@
 "use client"
 
 import { useCart } from "@/context/cart-context"
-import { Header } from "@/components/header"
-import { Footer } from "@/components/footer"
+import Header from "@/components/header"
+import Footer from "@/components/footer"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
-import { Trash2, ShoppingBag, Plus, Minus, ArrowRight, Headphones } from "lucide-react"
+import { Trash2, ShoppingBag, Plus, Minus, ArrowRight, Watch } from "lucide-react"
 import { motion } from "framer-motion"
 
 export default function CartPage() {
@@ -28,7 +28,7 @@ export default function CartPage() {
             <p className="text-muted-foreground mb-8">Start shopping to add items to your cart</p>
             <Link href="/collection">
               <Button className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3">
-                <Headphones className="w-5 h-5 mr-2" />
+                <Watch className="w-5 h-5 mr-2" />
                 Browse Products
               </Button>
             </Link>
@@ -62,7 +62,7 @@ export default function CartPage() {
             <div className="space-y-4">
               {items.map((item, index) => (
                 <motion.div
-                  key={item.productId}
+                  key={item.productId || `cart-item-${index}`}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 }}

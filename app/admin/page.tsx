@@ -1,92 +1,161 @@
 "use client"
 
-import { useState } from "react"
-import Link from "next/link"
+import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
-import { 
-  Plus, 
-  Edit, 
-  Trash2, 
-  Search, 
-  Filter,
+import {
   Package,
+  ShoppingCart,
+  Users,
+  DollarSign,
+  TrendingUp,
+  TrendingDown,
   Eye,
-  EyeOff,
-  Headphones,
-  Zap,
-  Volume2
+  ArrowUpRight,
+  Clock,
+  CheckCircle,
+  Truck,
+  AlertCircle,
 } from "lucide-react"
-import { useProducts, Product } from "@/hooks/useProducts"
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  Legend,
+  LineChart,
+  Line,
+} from "recharts"
+import Link from "next/link"
+
+interface DashboardStats {
+  totalProducts: number
+  totalOrders: number
+  totalRevenue: number
+  totalCustomers: number
+  pendingOrders: number
+  deliveredOrders: number
+}
+
+interface Order {
+  id: string
+  customer_name: string
+  email: string
+  total_price: number
+  status: string
+  created_at: string
+}
+
+interface Product {
+  id: string
+  name: string
+  price: number
+  stock: number
+  category: string
+}
 
 export default function AdminDashboard() {
-  const { products, loading, deleteProduct } = useProducts(true)
-  const [searchTerm, setSearchTerm] = useState("")
-  const [filterType, setFilterType] = useState("all")
-  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
-
-  // Filter products based on search and filters
-  const filteredProducts = products.filter((product) => {
-    const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         product.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         (product.brand && product.brand.toLowerCase().includes(searchTerm.toLowerCase()))
-    const matchesType = filterType === "all" || product.type === filterType
-    
-    return matchesSearch && matchesType
+  const [stats, setStats] = useState<DashboardStats>({
+    totalProducts: 0,
+    totalOrders: 0,
+    totalRevenue: 0,
+    totalCustomers: 0,
+    pendingOrders: 0,
+    deliveredOrders: 0,
   })
+  const [recentOrders, setRecentOrders] = useState<Order[]>([])
+  const [products, setProducts] = useState<Product[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const handleDelete = async (id: string) => {
-    const result = await deleteProduct(id)
-    if (result.success) {
-      setDeleteConfirm(null)
+  useEffect(() => {
+    fetchDashboardData()
+  }, [])
+
+  const fetchDashboardData = async () => {
+    try {
+      // Fetch orders
+      const ordersRes = await fetch("/api/orders")
+      const orders = await ordersRes.json()
+
+      // Fetch products
+      const productsRes = await fetch("/api/products")
+      const productsData = await productsRes.json()
+      const productsList = productsData.data || productsData || []
+
+      // Calculate stats
+      const totalRevenue = orders.reduce((sum: number, order: Order) => sum + (order.total_price || 0), 0)
+      const pendingOrders = orders.filter((o: Order) => o.status === "pending").length
+      const deliveredOrders = orders.filter((o: Order) => o.status === "delivered").length
+      const uniqueCustomers = new Set(orders.map((o: Order) => o.email)).size
+
+      setStats({
+        totalProducts: productsList.length,
+        totalOrders: orders.length,
+        totalRevenue,
+        totalCustomers: uniqueCustomers,
+        pendingOrders,
+        deliveredOrders,
+      })
+
+      setRecentOrders(orders.slice(0, 5))
+      setProducts(productsList)
+    } catch (error) {
+      console.error("Error fetching dashboard data:", error)
+    } finally {
+      setLoading(false)
     }
   }
 
-  const formatPrice = (price: number, discount?: number) => {
-    const finalPrice = discount ? price - discount : price
-    return new Intl.NumberFormat("en-PK", {
-      style: "currency",
-      currency: "PKR",
-      minimumFractionDigits: 0,
-    }).format(finalPrice)
-  }
+  // Chart data
+  const revenueData = [
+    { name: "Jan", revenue: 45000, orders: 12 },
+    { name: "Feb", revenue: 52000, orders: 15 },
+    { name: "Mar", revenue: 48000, orders: 14 },
+    { name: "Apr", revenue: 61000, orders: 18 },
+    { name: "May", revenue: 55000, orders: 16 },
+    { name: "Jun", revenue: 67000, orders: 20 },
+    { name: "Jul", revenue: stats.totalRevenue || 75000, orders: stats.totalOrders || 22 },
+  ]
 
-  const getStockBadge = (inStock: boolean, stock?: number) => {
-    if (!inStock || (stock !== undefined && stock <= 0)) {
-      return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20">
-          Out of Stock
-        </span>
-      )
+  const categoryData = products.reduce((acc: any[], product) => {
+    const existing = acc.find(item => item.name === product.category)
+    if (existing) {
+      existing.value += 1
+    } else if (product.category) {
+      acc.push({ name: product.category, value: 1 })
     }
-    if (stock !== undefined && stock <= 10) {
-      return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">
-          Low Stock ({stock})
-        </span>
-      )
-    }
-    return (
-      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-500/10 text-green-400 border border-green-500/20">
-        In Stock {stock !== undefined ? `(${stock})` : ''}
-      </span>
-    )
-  }
+    return acc
+  }, [])
 
-  const getTypeBadge = (type: string) => {
-    const configs: Record<string, { icon: any; color: string }> = {
-      wireless: { icon: Headphones, color: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" },
-      gaming: { icon: Zap, color: "bg-red-500/10 text-red-400 border-red-500/20" },
-      anc: { icon: Volume2, color: "bg-purple-500/10 text-purple-400 border-purple-500/20" },
-    }
-    const config = configs[type] || configs.wireless
-    const Icon = config.icon
-    return (
-      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${config.color}`}>
-        <Icon className="w-3 h-3" />
-        {type.charAt(0).toUpperCase() + type.slice(1)}
-      </span>
-    )
-  }
+  const orderStatusData = [
+    { name: "Pending", value: stats.pendingOrders, color: "#f59e0b" },
+    { name: "Paid", value: Math.floor(stats.totalOrders * 0.2), color: "#3b82f6" },
+    { name: "Shipped", value: Math.floor(stats.totalOrders * 0.15), color: "#8b5cf6" },
+    { name: "Delivered", value: stats.deliveredOrders, color: "#10b981" },
+  ]
+
+  const COLORS = ["#f59e0b", "#3b82f6", "#8b5cf6", "#10b981", "#ef4444", "#06b6d4"]
+
+  const weeklyData = [
+    { day: "Mon", sales: 12000, visitors: 450 },
+    { day: "Tue", sales: 19000, visitors: 520 },
+    { day: "Wed", sales: 15000, visitors: 480 },
+    { day: "Thu", sales: 22000, visitors: 610 },
+    { day: "Fri", sales: 28000, visitors: 720 },
+    { day: "Sat", sales: 35000, visitors: 890 },
+    { day: "Sun", sales: 18000, visitors: 540 },
+  ]
+
+  const stockAlerts = products
+    .filter(p => p.stock < 20)
+    .slice(0, 5)
 
   if (loading) {
     return (
@@ -97,244 +166,372 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Products</h1>
-          <p className="text-muted-foreground">Manage your earbuds inventory</p>
-        </div>
-        <Link
-          href="/admin/add-product"
-          className="mt-4 sm:mt-0 inline-flex items-center px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
-        >
-          <Plus className="h-5 w-5 mr-2" />
-          Add Product
-        </Link>
+      <div>
+        <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
+        <p className="text-muted-foreground mt-1">Welcome back! Here's what's happening with your store.</p>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-card p-6 rounded-xl border border-border">
-          <div className="flex items-center">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <Package className="h-6 w-6 text-primary" />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {[
+          {
+            title: "Total Revenue",
+            value: `Rs. ${stats.totalRevenue.toLocaleString()}`,
+            change: "+12.5%",
+            trend: "up",
+            icon: DollarSign,
+            color: "from-emerald-500 to-emerald-600",
+          },
+          {
+            title: "Total Orders",
+            value: stats.totalOrders,
+            change: "+8.2%",
+            trend: "up",
+            icon: ShoppingCart,
+            color: "from-blue-500 to-blue-600",
+          },
+          {
+            title: "Total Products",
+            value: stats.totalProducts,
+            change: "+3",
+            trend: "up",
+            icon: Package,
+            color: "from-purple-500 to-purple-600",
+          },
+          {
+            title: "Customers",
+            value: stats.totalCustomers,
+            change: "+15.3%",
+            trend: "up",
+            icon: Users,
+            color: "from-orange-500 to-orange-600",
+          },
+        ].map((stat, index) => (
+          <motion.div
+            key={stat.title}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.1 }}
+            className="bg-card rounded-2xl border border-border p-6 hover:border-primary/30 transition-all"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center`}>
+                <stat.icon className="w-6 h-6 text-white" />
+              </div>
+              <div className={`flex items-center gap-1 text-sm ${stat.trend === "up" ? "text-emerald-500" : "text-red-500"}`}>
+                {stat.trend === "up" ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
+                {stat.change}
+              </div>
             </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-muted-foreground">Total Products</p>
-              <p className="text-2xl font-bold text-foreground">{products.length}</p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-card p-6 rounded-xl border border-border">
-          <div className="flex items-center">
-            <div className="p-2 bg-green-500/10 rounded-lg">
-              <Eye className="h-6 w-6 text-green-400" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-muted-foreground">In Stock</p>
-              <p className="text-2xl font-bold text-foreground">
-                {products.filter(p => p.in_stock).length}
-              </p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-card p-6 rounded-xl border border-border">
-          <div className="flex items-center">
-            <div className="p-2 bg-red-500/10 rounded-lg">
-              <EyeOff className="h-6 w-6 text-red-400" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-muted-foreground">Out of Stock</p>
-              <p className="text-2xl font-bold text-foreground">
-                {products.filter(p => !p.in_stock).length}
-              </p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-card p-6 rounded-xl border border-border">
-          <div className="flex items-center">
-            <div className="p-2 bg-purple-500/10 rounded-lg">
-              <Filter className="h-6 w-6 text-purple-400" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-muted-foreground">Filtered</p>
-              <p className="text-2xl font-bold text-foreground">{filteredProducts.length}</p>
-            </div>
-          </div>
-        </div>
+            <p className="text-2xl font-bold text-foreground">{stat.value}</p>
+            <p className="text-sm text-muted-foreground mt-1">{stat.title}</p>
+          </motion.div>
+        ))}
       </div>
 
-      {/* Filters */}
-      <div className="bg-card p-6 rounded-xl border border-border">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">Search</label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Search products..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-secondary border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-foreground placeholder:text-muted-foreground"
-              />
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Revenue Chart */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="bg-card rounded-2xl border border-border p-6"
+        >
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h3 className="text-lg font-semibold text-foreground">Revenue Overview</h3>
+              <p className="text-sm text-muted-foreground">Monthly revenue trend</p>
+            </div>
+            <div className="flex items-center gap-2 text-emerald-500">
+              <TrendingUp className="w-4 h-4" />
+              <span className="text-sm font-medium">+23.5%</span>
             </div>
           </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">Type</label>
-            <select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-              className="w-full px-3 py-2 bg-secondary border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-foreground"
+          <div className="h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={revenueData}>
+                <defs>
+                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#c9a227" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#c9a227" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                <XAxis dataKey="name" stroke="#9ca3af" fontSize={12} />
+                <YAxis stroke="#9ca3af" fontSize={12} tickFormatter={(value) => `${value / 1000}k`} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#1f2937",
+                    border: "1px solid #374151",
+                    borderRadius: "12px",
+                    color: "#fff",
+                  }}
+                  formatter={(value: number) => [`Rs. ${value.toLocaleString()}`, "Revenue"]}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="revenue"
+                  stroke="#c9a227"
+                  strokeWidth={2}
+                  fillOpacity={1}
+                  fill="url(#colorRevenue)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </motion.div>
+
+        {/* Order Status Pie Chart */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+          className="bg-card rounded-2xl border border-border p-6"
+        >
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h3 className="text-lg font-semibold text-foreground">Order Status</h3>
+              <p className="text-sm text-muted-foreground">Distribution by status</p>
+            </div>
+          </div>
+          <div className="h-[300px] flex items-center justify-center">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={orderStatusData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={100}
+                  paddingAngle={5}
+                  dataKey="value"
+                >
+                  {orderStatusData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#1f2937",
+                    border: "1px solid #374151",
+                    borderRadius: "12px",
+                    color: "#fff",
+                  }}
+                />
+                <Legend
+                  formatter={(value) => <span className="text-muted-foreground text-sm">{value}</span>}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Second Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Weekly Sales Bar Chart */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6 }}
+          className="bg-card rounded-2xl border border-border p-6 lg:col-span-2"
+        >
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h3 className="text-lg font-semibold text-foreground">Weekly Performance</h3>
+              <p className="text-sm text-muted-foreground">Sales and visitors this week</p>
+            </div>
+          </div>
+          <div className="h-[280px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={weeklyData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                <XAxis dataKey="day" stroke="#9ca3af" fontSize={12} />
+                <YAxis stroke="#9ca3af" fontSize={12} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#1f2937",
+                    border: "1px solid #374151",
+                    borderRadius: "12px",
+                    color: "#fff",
+                  }}
+                />
+                <Legend />
+                <Bar dataKey="sales" name="Sales (Rs)" fill="#c9a227" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="visitors" name="Visitors" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </motion.div>
+
+        {/* Category Distribution */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.7 }}
+          className="bg-card rounded-2xl border border-border p-6"
+        >
+          <div className="mb-6">
+            <h3 className="text-lg font-semibold text-foreground">Categories</h3>
+            <p className="text-sm text-muted-foreground">Product distribution</p>
+          </div>
+          <div className="h-[280px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={categoryData.length > 0 ? categoryData : [{ name: "No Data", value: 1 }]}
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={80}
+                  dataKey="value"
+                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  labelLine={false}
+                >
+                  {categoryData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#1f2937",
+                    border: "1px solid #374151",
+                    borderRadius: "12px",
+                    color: "#fff",
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Bottom Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Recent Orders */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.8 }}
+          className="bg-card rounded-2xl border border-border p-6"
+        >
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h3 className="text-lg font-semibold text-foreground">Recent Orders</h3>
+              <p className="text-sm text-muted-foreground">Latest customer orders</p>
+            </div>
+            <Link
+              href="/admin/orders"
+              className="text-sm text-primary hover:text-primary/80 flex items-center gap-1"
             >
-              <option value="all">All Types</option>
-              <option value="wireless">Wireless</option>
-              <option value="gaming">Gaming</option>
-              <option value="anc">ANC</option>
-            </select>
+              View all <ArrowUpRight className="w-4 h-4" />
+            </Link>
           </div>
-        </div>
-      </div>
+          <div className="space-y-4">
+            {recentOrders.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">No orders yet</p>
+            ) : (
+              recentOrders.map((order) => (
+                <div
+                  key={order.id}
+                  className="flex items-center justify-between p-4 bg-secondary/50 rounded-xl"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                      <ShoppingCart className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-foreground">{order.customer_name}</p>
+                      <p className="text-sm text-muted-foreground">#{order.id.slice(0, 8)}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-medium text-foreground">Rs. {order.total_price?.toLocaleString()}</p>
+                    <span className={`text-xs px-2 py-1 rounded-full ${
+                      order.status === "delivered" ? "bg-emerald-500/10 text-emerald-500" :
+                      order.status === "pending" ? "bg-yellow-500/10 text-yellow-500" :
+                      "bg-blue-500/10 text-blue-500"
+                    }`}>
+                      {order.status}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </motion.div>
 
-      {/* Products Table */}
-      <div className="bg-card rounded-xl border border-border overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-border">
-            <thead className="bg-secondary/50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Product
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Price
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Brand
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Type
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Stock
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filteredProducts.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground">
-                    {searchTerm || filterType !== "all"
-                      ? "No products match your filters" 
-                      : "No products found. Add your first product!"}
-                  </td>
-                </tr>
+        {/* Stock Alerts & Quick Actions */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.9 }}
+          className="space-y-6"
+        >
+          {/* Stock Alerts */}
+          <div className="bg-card rounded-2xl border border-border p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-lg font-semibold text-foreground">Stock Alerts</h3>
+                <p className="text-sm text-muted-foreground">Products running low</p>
+              </div>
+              <AlertCircle className="w-5 h-5 text-orange-500" />
+            </div>
+            <div className="space-y-3">
+              {stockAlerts.length === 0 ? (
+                <p className="text-center text-muted-foreground py-4">All products well stocked!</p>
               ) : (
-                filteredProducts.map((product) => (
-                  <motion.tr
+                stockAlerts.map((product) => (
+                  <div
                     key={product.id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="hover:bg-secondary/30 transition-colors"
+                    className="flex items-center justify-between p-3 bg-orange-500/10 border border-orange-500/20 rounded-lg"
                   >
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0 h-12 w-12">
-                          <img
-                            className="h-12 w-12 rounded-lg object-cover border border-border"
-                            src={product.image || "/placeholder.svg"}
-                            alt={product.name}
-                          />
-                        </div>
-                        <div className="ml-4">
-                          <div className="text-sm font-medium text-foreground">
-                            {product.name}
-                          </div>
-                          <div className="text-sm text-muted-foreground truncate max-w-xs">
-                            {product.description?.slice(0, 50)}...
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-foreground">
-                        {formatPrice(product.price, product.discount)}
-                      </div>
-                      {product.discount > 0 && (
-                        <div className="text-xs text-muted-foreground line-through">
-                          {formatPrice(product.price)}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
-                      {product.brand || 'SonicPods'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {getTypeBadge(product.type)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {getStockBadge(product.in_stock, product.stock)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <div className="flex space-x-2">
-                        <Link
-                          href={`/admin/edit/${product.id}`}
-                          className="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors"
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Link>
-                        <button
-                          onClick={() => setDeleteConfirm(product.id)}
-                          className="p-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </motion.tr>
+                    <span className="text-sm text-foreground">{product.name}</span>
+                    <span className="text-sm font-medium text-orange-500">{product.stock} left</span>
+                  </div>
                 ))
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Delete Confirmation Modal */}
-      {deleteConfirm && (
-        <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50">
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-card rounded-xl border border-border p-6 max-w-md w-full mx-4"
-          >
-            <h3 className="text-lg font-semibold text-foreground mb-2">Delete Product</h3>
-            <p className="text-sm text-muted-foreground mb-6">
-              Are you sure you want to delete this product? This action cannot be undone.
-            </p>
-            <div className="flex space-x-3">
-              <button
-                onClick={() => setDeleteConfirm(null)}
-                className="flex-1 px-4 py-2 text-sm font-medium text-foreground bg-secondary rounded-lg hover:bg-secondary/80 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => handleDelete(deleteConfirm)}
-                className="flex-1 px-4 py-2 text-sm font-medium text-destructive-foreground bg-destructive rounded-lg hover:bg-destructive/90 transition-colors"
-              >
-                Delete
-              </button>
             </div>
-          </motion.div>
-        </div>
-      )}
+          </div>
+
+          {/* Quick Actions */}
+          <div className="bg-card rounded-2xl border border-border p-6">
+            <h3 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h3>
+            <div className="grid grid-cols-2 gap-3">
+              <Link
+                href="/admin/add-product"
+                className="flex items-center gap-3 p-4 bg-primary/10 border border-primary/20 rounded-xl hover:bg-primary/20 transition-colors"
+              >
+                <Package className="w-5 h-5 text-primary" />
+                <span className="text-sm font-medium text-foreground">Add Product</span>
+              </Link>
+              <Link
+                href="/admin/orders"
+                className="flex items-center gap-3 p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl hover:bg-blue-500/20 transition-colors"
+              >
+                <ShoppingCart className="w-5 h-5 text-blue-500" />
+                <span className="text-sm font-medium text-foreground">View Orders</span>
+              </Link>
+              <Link
+                href="/admin/customers"
+                className="flex items-center gap-3 p-4 bg-purple-500/10 border border-purple-500/20 rounded-xl hover:bg-purple-500/20 transition-colors"
+              >
+                <Users className="w-5 h-5 text-purple-500" />
+                <span className="text-sm font-medium text-foreground">Customers</span>
+              </Link>
+              <Link
+                href="/admin/analytics"
+                className="flex items-center gap-3 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl hover:bg-emerald-500/20 transition-colors"
+              >
+                <TrendingUp className="w-5 h-5 text-emerald-500" />
+                <span className="text-sm font-medium text-foreground">Analytics</span>
+              </Link>
+            </div>
+          </div>
+        </motion.div>
+      </div>
     </div>
   )
 }

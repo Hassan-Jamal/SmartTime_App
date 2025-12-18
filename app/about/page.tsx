@@ -1,14 +1,14 @@
 "use client"
 
-import { Header } from "@/components/header"
-import { Footer } from "@/components/footer"
+import Header from "@/components/header"
+import Footer from "@/components/footer"
 import { motion } from "framer-motion"
-import { Headphones, Target, Eye, Heart, Users, Award, Zap, Shield } from "lucide-react"
+import { Watch, Target, Eye, Heart, Users, Award, Zap, Shield } from "lucide-react"
 
 export default function AboutPage() {
   const stats = [
     { value: "50K+", label: "Happy Customers" },
-    { value: "100+", label: "Products" },
+    { value: "100+", label: "Watch Models" },
     { value: "4.9", label: "Average Rating" },
     { value: "24/7", label: "Support" },
   ]
@@ -17,12 +17,12 @@ export default function AboutPage() {
     {
       icon: Award,
       title: "Premium Quality",
-      description: "We source only the finest audio products from trusted manufacturers worldwide.",
+      description: "We source only the finest smart watches from trusted manufacturers worldwide.",
     },
     {
       icon: Zap,
       title: "Latest Technology",
-      description: "Stay ahead with cutting-edge audio technology and the newest innovations.",
+      description: "Stay ahead with cutting-edge wearable technology and the newest innovations.",
     },
     {
       icon: Shield,
@@ -54,16 +54,16 @@ export default function AboutPage() {
           className="text-center mb-20"
         >
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 border border-primary/20 rounded-full text-primary text-sm font-medium mb-6">
-            <Headphones className="w-4 h-4" />
-            About SonicPods
+            <Watch className="w-4 h-4" />
+            About SmartTime
           </div>
           <h1 className="text-4xl md:text-6xl font-display font-bold mb-6">
             Redefining the Way You
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent"> Experience Sound</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent"> Experience Time</span>
           </h1>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-            Born from a passion for premium audio, SonicPods is on a mission to bring 
-            world-class sound quality to everyone in Pakistan.
+            Born from a passion for premium wearables, SmartTime is on a mission to bring 
+            world-class smart watches to everyone in Pakistan.
           </p>
         </motion.div>
 
@@ -93,8 +93,8 @@ export default function AboutPage() {
           >
             <div className="relative">
               <img 
-                src="https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=600&h=500&fit=crop" 
-                alt="Premium Earbuds" 
+                src="https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=600&h=500&fit=crop" 
+                alt="Premium Smart Watch" 
                 className="rounded-2xl shadow-2xl" 
               />
               <div className="absolute -bottom-6 -right-6 bg-primary text-primary-foreground p-6 rounded-2xl shadow-xl">
@@ -112,17 +112,17 @@ export default function AboutPage() {
             <h2 className="text-3xl font-display font-bold mb-6 text-foreground">Our Story</h2>
             <div className="space-y-4 text-muted-foreground">
               <p className="leading-relaxed">
-                SonicPods was born from a simple frustration: finding quality wireless earbuds in Pakistan 
+                SmartTime was born from a simple frustration: finding quality smart watches in Pakistan 
                 without paying exorbitant prices or settling for mediocre products.
               </p>
               <p className="leading-relaxed">
-                Our founders, audiophiles themselves, set out to change this. We partnered directly with 
-                top manufacturers and built a curated collection of premium audio gear that delivers 
-                exceptional sound quality at fair prices.
+                Our founders, tech enthusiasts themselves, set out to change this. We partnered directly with 
+                top manufacturers and built a curated collection of premium smart watches that deliver 
+                exceptional quality at fair prices.
               </p>
               <p className="leading-relaxed">
                 Today, we're proud to serve thousands of customers across Pakistan, helping them 
-                experience music, games, and calls the way they were meant to be heard.
+                experience health tracking, connectivity, and style the way they deserve.
               </p>
             </div>
           </motion.div>
@@ -141,8 +141,8 @@ export default function AboutPage() {
             </div>
             <h3 className="text-2xl font-display font-bold mb-4 text-foreground">Our Mission</h3>
             <p className="text-muted-foreground leading-relaxed">
-              To make premium audio accessible to everyone in Pakistan by offering 
-              authentic, high-quality earbuds at competitive prices with exceptional customer service.
+              To make premium smart watches accessible to everyone in Pakistan by offering 
+              authentic, high-quality wearables at competitive prices with exceptional customer service.
             </p>
           </motion.div>
 
@@ -157,7 +157,7 @@ export default function AboutPage() {
             </div>
             <h3 className="text-2xl font-display font-bold mb-4 text-foreground">Our Vision</h3>
             <p className="text-muted-foreground leading-relaxed">
-              To become Pakistan's most trusted destination for premium audio gear, 
+              To become Pakistan's most trusted destination for premium smart watches, 
               known for quality, authenticity, and customer-first approach.
             </p>
           </motion.div>
@@ -202,7 +202,7 @@ export default function AboutPage() {
           className="text-center mb-12"
         >
           <h2 className="text-3xl font-display font-bold mb-4 text-foreground">Meet Our Team</h2>
-          <p className="text-muted-foreground text-lg">Passionate people behind SonicPods</p>
+          <p className="text-muted-foreground text-lg">Passionate people behind SmartTime</p>
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
@@ -235,16 +235,16 @@ export default function AboutPage() {
           className="text-center bg-gradient-to-br from-primary/10 via-card to-accent/10 rounded-3xl border border-primary/20 p-12"
         >
           <Users className="w-12 h-12 mx-auto mb-6 text-primary" />
-          <h2 className="text-3xl font-display font-bold mb-4 text-foreground">Join the SonicPods Family</h2>
+          <h2 className="text-3xl font-display font-bold mb-4 text-foreground">Join the SmartTime Family</h2>
           <p className="text-muted-foreground text-lg mb-8 max-w-2xl mx-auto">
-            Experience the difference of premium audio. Shop our collection and discover 
-            why thousands of customers trust SonicPods for their audio needs.
+            Experience the difference of premium smart watches. Shop our collection and discover 
+            why thousands of customers trust SmartTime for their wearable needs.
           </p>
           <a 
             href="/collection"
             className="inline-flex items-center gap-2 px-8 py-4 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition-colors"
           >
-            <Headphones className="w-5 h-5" />
+            <Watch className="w-5 h-5" />
             Shop Now
           </a>
         </motion.div>

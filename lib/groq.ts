@@ -1,333 +1,229 @@
-/**
- * Groq AI Integration for SEO Generation
- * Using Llama 3.3 70B model for high-quality SEO content
- * Optimized for SonicPods Earpods Store
- */
+import Groq from "groq-sdk";
 
-const GROQ_API_KEY = process.env.GROQ_API_KEY || ""
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+const groq = new Groq({
+  apiKey: process.env.GROQ_API_KEY,
+});
 
-export interface ProductSEO {
-  // Meta Tags
-  metaTitle: string
-  metaDescription: string
-  metaKeywords: string[]
-  
-  // OpenGraph Tags
-  ogTitle: string
-  ogDescription: string
-  ogType: string
-  
-  // Twitter Card
-  twitterTitle: string
-  twitterDescription: string
-  
-  // SEO Content
-  seoTitle: string
-  seoDescription: string
-  seoSlug: string
-  
-  // Structured Data hints
-  schemaDescription: string
-  
-  // Generated Description
-  productDescription: string
+interface SEOData {
+  metaTitle: string;
+  metaDescription: string;
+  metaKeywords: string[];
+  ogTitle: string;
+  ogDescription: string;
+  twitterTitle: string;
+  twitterDescription: string;
+  seoTitle: string;
+  seoDescription: string;
+  schemaDescription: string;
 }
 
-interface ProductInput {
-  name: string
-  description?: string
-  price: number
-  type: string
-  brand?: string
-  features?: Record<string, any>
+interface ProductInfo {
+  name: string;
+  description?: string;
+  price: number;
+  brand?: string;
+  category?: string;
+  specs?: Record<string, unknown>;
 }
 
-/**
- * Generate comprehensive SEO content for an earpods product using Groq AI
- */
-export async function generateProductSEO(product: ProductInput): Promise<ProductSEO | null> {
-  if (!GROQ_API_KEY) {
-    console.warn("⚠️ GROQ_API_KEY not set. Using fallback SEO generation.")
-    return generateFallbackSEO(product)
-  }
+export async function generateProductSEO(product: ProductInfo): Promise<SEOData> {
+  const specsText = product.specs
+    ? Object.entries(product.specs)
+        .map(([key, value]) => `${key}: ${value}`)
+        .join(", ")
+    : "";
 
-  const typeLabels: Record<string, string> = {
-    wireless: "True Wireless Earbuds",
-    gaming: "Gaming Earbuds",
-    anc: "ANC (Noise Cancelling) Earbuds",
-  }
+  const prompt = `You are an SEO expert for SmartTime, a premium smart watch ecommerce store in Pakistan.
 
-  const featuresText = product.features 
-    ? Object.entries(product.features).map(([k, v]) => `${k}: ${v}`).join(", ")
-    : ""
-
-  const prompt = `You are an expert SEO copywriter for "SonicPods", a premium earpods and wireless audio store in Pakistan. Generate comprehensive SEO content for this product:
+Generate comprehensive SEO content for this smart watch product:
 
 Product Name: ${product.name}
-Type: ${typeLabels[product.type] || product.type}
-Price: Rs. ${product.price.toLocaleString()}
-Brand: ${product.brand || 'SonicPods'}
-${product.description ? `Brief Info: ${product.description}` : ''}
-${featuresText ? `Features: ${featuresText}` : ''}
+Brand: ${product.brand || "SmartTime"}
+Category: ${product.category || "Smart Watch"}
+Price: ₨${product.price.toLocaleString()}
+Specifications: ${specsText}
+Description: ${product.description || "Premium smart watch with advanced features"}
 
-Generate the following in JSON format ONLY (no markdown, no code blocks, just pure JSON):
+Generate a JSON object with these exact fields:
 {
-  "metaTitle": "SEO meta title (50-60 chars, include brand + product type + 'Buy Online Pakistan')",
-  "metaDescription": "Meta description (150-160 chars, include price, key benefits, call-to-action like 'Shop Now' or 'Free Delivery')",
-  "metaKeywords": ["array", "of", "15-20", "relevant", "SEO", "keywords"],
-  "ogTitle": "OpenGraph title for social sharing (60-70 chars)",
-  "ogDescription": "OpenGraph description for Facebook/LinkedIn (150-200 chars)",
-  "ogType": "product",
-  "twitterTitle": "Twitter card title (55-60 chars)",
-  "twitterDescription": "Twitter description (120-140 chars)",
-  "seoTitle": "H1 heading for product page (include product name and key feature)",
-  "seoDescription": "SEO-optimized product intro paragraph (100-150 words, naturally include keywords)",
-  "seoSlug": "url-friendly-slug-lowercase-hyphens-max-50-chars",
-  "schemaDescription": "Clean description for schema.org structured data (100-150 words)",
-  "productDescription": "Compelling product description (150-200 words, highlight features, benefits, use cases, no bullet points, flowing paragraphs)"
+  "metaTitle": "SEO-optimized title (max 60 chars, include brand, product name, 'Buy in Pakistan')",
+  "metaDescription": "Compelling description (max 160 chars, include key specs, price, shipping info)",
+  "metaKeywords": ["array", "of", "relevant", "keywords", "for", "pakistan", "market"],
+  "ogTitle": "OpenGraph title for social sharing (engaging, max 60 chars)",
+  "ogDescription": "OpenGraph description (max 200 chars, highlight key benefits)",
+  "twitterTitle": "Twitter card title (concise, max 55 chars)",
+  "twitterDescription": "Twitter description (max 140 chars, call to action)",
+  "seoTitle": "H1 title for product page (descriptive, keyword-rich)",
+  "seoDescription": "Rich product description for the page (2-3 sentences)",
+  "schemaDescription": "Schema.org description (factual, feature-focused)"
 }
 
-Requirements:
-- All content should be in English, suitable for Pakistani audience
-- Include relevant keywords: wireless earbuds, earpods, Bluetooth, audio, Pakistan, online shopping
-- metaTitle must include the product name and "SonicPods" or "Buy Online"
-- metaDescription must mention price and include a call-to-action
-- productDescription should be engaging, persuasive, highlight key audio features
-- seoSlug should be URL-friendly, lowercase, hyphens only, no special characters
+Focus on:
+- Pakistan market (mention cities like Lahore, Karachi if relevant)
+- Smart watch features (health tracking, GPS, battery life, water resistance)
+- Trust signals (warranty, genuine products, free shipping)
+- Call to action (buy now, shop online)
 
-Return ONLY valid JSON, no explanations or markdown.`
+Return ONLY valid JSON, no markdown or explanation.`;
 
   try {
-    console.log("🤖 Generating SEO content with Groq AI (Llama 3.3)...")
-    
-    const response = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          {
-            role: "system",
-            content: "You are an expert SEO copywriter specializing in consumer electronics and audio products. Always respond with valid JSON only, no markdown formatting or code blocks."
-          },
-          {
-            role: "user",
-            content: prompt
-          }
-        ],
-        temperature: 0.7,
-        max_tokens: 1500,
-      }),
-    })
+    const completion = await groq.chat.completions.create({
+      messages: [{ role: "user", content: prompt }],
+      model: "llama-3.3-70b-versatile",
+      temperature: 0.7,
+      max_tokens: 1000,
+    });
 
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}))
-      console.error("Groq API error:", response.status, error)
-      return generateFallbackSEO(product)
+    const response = completion.choices[0]?.message?.content || "";
+    
+    // Parse JSON from response
+    const jsonMatch = response.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      return {
+        metaTitle: parsed.metaTitle || `${product.name} - Buy Online | SmartTime Pakistan`,
+        metaDescription: parsed.metaDescription || `Shop ${product.name} at ₨${product.price}. Free shipping, 2-year warranty.`,
+        metaKeywords: parsed.metaKeywords || ["smart watch", "buy online", "pakistan"],
+        ogTitle: parsed.ogTitle || product.name,
+        ogDescription: parsed.ogDescription || parsed.metaDescription,
+        twitterTitle: parsed.twitterTitle || parsed.ogTitle || product.name,
+        twitterDescription: parsed.twitterDescription || parsed.metaDescription,
+        seoTitle: parsed.seoTitle || product.name,
+        seoDescription: parsed.seoDescription || product.description || "",
+        schemaDescription: parsed.schemaDescription || product.description || "",
+      };
     }
 
-    const data = await response.json()
-    
-    const text = data.choices?.[0]?.message?.content
-    
-    if (!text) {
-      console.error("No text in Groq response")
-      return generateFallbackSEO(product)
-    }
-
-    // Clean the response - remove markdown code blocks if present
-    let cleanedText = text.trim()
-    if (cleanedText.startsWith("```json")) {
-      cleanedText = cleanedText.slice(7)
-    } else if (cleanedText.startsWith("```")) {
-      cleanedText = cleanedText.slice(3)
-    }
-    if (cleanedText.endsWith("```")) {
-      cleanedText = cleanedText.slice(0, -3)
-    }
-    cleanedText = cleanedText.trim()
-
-    // Parse JSON
-    const seoData = JSON.parse(cleanedText) as ProductSEO
-    
-    console.log("✅ SEO content generated successfully!")
-    
-    // Validate and sanitize
+    throw new Error("Could not parse SEO response");
+  } catch (error) {
+    console.error("Error generating SEO:", error);
+    // Return fallback SEO data
     return {
-      metaTitle: sanitizeString(seoData.metaTitle, 60),
-      metaDescription: sanitizeString(seoData.metaDescription, 160),
-      metaKeywords: Array.isArray(seoData.metaKeywords) 
-        ? seoData.metaKeywords.slice(0, 20).map(k => sanitizeString(k, 30))
-        : [],
-      ogTitle: sanitizeString(seoData.ogTitle, 70),
-      ogDescription: sanitizeString(seoData.ogDescription, 200),
-      ogType: "product",
-      twitterTitle: sanitizeString(seoData.twitterTitle, 60),
-      twitterDescription: sanitizeString(seoData.twitterDescription, 140),
-      seoTitle: sanitizeString(seoData.seoTitle, 100),
-      seoDescription: sanitizeString(seoData.seoDescription, 500),
-      seoSlug: generateSlugFromText(seoData.seoSlug || product.name),
-      schemaDescription: sanitizeString(seoData.schemaDescription, 500),
-      productDescription: sanitizeString(seoData.productDescription, 1000),
-    }
-  } catch (error) {
-    console.error("Error generating SEO with Groq:", error)
-    return generateFallbackSEO(product)
+      metaTitle: `${product.name} - Buy Online | SmartTime Pakistan`,
+      metaDescription: `Shop ${product.name} at ₨${product.price.toLocaleString()}. Premium smart watch with ${product.specs?.battery_life || "long battery life"}. Free shipping, 2-year warranty. Order now!`,
+      metaKeywords: [
+        "smart watch",
+        "buy smartwatch",
+        product.brand?.toLowerCase() || "smarttime",
+        product.category?.toLowerCase() || "fitness",
+        "pakistan",
+        "online shopping",
+      ],
+      ogTitle: `${product.name} | SmartTime`,
+      ogDescription: `Premium ${product.category || "smart watch"} with advanced features. Shop now with free shipping!`,
+      twitterTitle: product.name,
+      twitterDescription: `Get ${product.name} at ₨${product.price.toLocaleString()}. Free shipping in Pakistan!`,
+      seoTitle: product.name,
+      seoDescription: product.description || `Premium ${product.category || "smart watch"} from ${product.brand || "SmartTime"}.`,
+      schemaDescription: `${product.name} - ${product.description || "Premium smart watch with advanced health monitoring and connectivity features."}`,
+    };
   }
 }
 
-/**
- * Fallback SEO generation when Groq is unavailable
- */
-function generateFallbackSEO(product: ProductInput): ProductSEO {
-  const typeLabels: Record<string, string> = {
-    wireless: "Wireless Earbuds",
-    gaming: "Gaming Earbuds",
-    anc: "ANC Earbuds",
-  }
-  const typeLabel = typeLabels[product.type] || "Earbuds"
-  const brand = product.brand || "SonicPods"
+export async function generateProductDescription(product: ProductInfo): Promise<string> {
+  const specsText = product.specs
+    ? Object.entries(product.specs)
+        .filter(([, value]) => value !== null && value !== undefined)
+        .map(([key, value]) => {
+          const formattedKey = key.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
+          return `${formattedKey}: ${value}`;
+        })
+        .join("\n- ")
+    : "";
 
-  const metaTitle = `${product.name} | ${typeLabel} | Buy Online Pakistan`.slice(0, 60)
-  const metaDescription = `Buy ${product.name} for Rs. ${product.price.toLocaleString()}. Premium ${typeLabel.toLowerCase()} with amazing sound quality. Free delivery across Pakistan! Shop now at SonicPods.`.slice(0, 160)
-  
-  const productDescription = `Experience exceptional audio quality with the ${product.name}. These premium ${typeLabel.toLowerCase()} deliver crystal-clear sound, powerful bass, and ultimate comfort for all-day wear. Whether you're commuting, working out, or relaxing at home, the ${product.name} provides an immersive listening experience. With cutting-edge Bluetooth technology, long battery life, and a sleek design, these earbuds are perfect for music lovers and professionals alike. Order now and enjoy free delivery across Pakistan.`
+  const prompt = `You are a professional copywriter for SmartTime, a premium smart watch store in Pakistan.
 
-  return {
-    metaTitle,
-    metaDescription,
-    metaKeywords: [
-      product.name.toLowerCase(),
-      product.type,
-      brand.toLowerCase(),
-      "wireless earbuds",
-      "earpods pakistan",
-      "buy earbuds online",
-      "bluetooth earphones",
-      typeLabel.toLowerCase(),
-      "audio devices",
-      "free delivery",
-      "best earbuds",
-      "online shopping pakistan",
-      "sonicpods",
-      "premium audio",
-      "noise cancellation",
-    ],
-    ogTitle: `${product.name} - ${typeLabel} | SonicPods`,
-    ogDescription: `Get the ${product.name} for Rs. ${product.price.toLocaleString()}. Premium audio quality with free delivery in Pakistan.`,
-    ogType: "product",
-    twitterTitle: `${product.name} | ${typeLabel}`,
-    twitterDescription: `Rs. ${product.price.toLocaleString()} - Premium ${typeLabel.toLowerCase()}. Free delivery in Pakistan!`,
-    seoTitle: `${product.name} - Premium ${typeLabel} for Audiophiles`,
-    seoDescription: productDescription.slice(0, 300),
-    seoSlug: generateSlugFromText(product.name),
-    schemaDescription: productDescription.slice(0, 300),
-    productDescription,
-  }
-}
+Write an engaging, SEO-optimized product description for:
 
-/**
- * Generate URL-friendly slug
- */
-function generateSlugFromText(text: string): string {
-  return text
-    .toString()
-    .toLowerCase()
-    .trim()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/[^\w\-]+/g, "")
-    .replace(/\-\-+/g, "-")
-    .replace(/^-+/, "")
-    .replace(/-+$/, "")
-    .slice(0, 50)
-}
-
-/**
- * Sanitize string to specific length
- */
-function sanitizeString(str: string, maxLength: number): string {
-  if (!str || typeof str !== "string") return ""
-  return str.trim().slice(0, maxLength)
-}
-
-/**
- * Generate product description using Groq AI for SonicPods
- */
-export async function generateProductDescription(
-  productName: string,
-  productType: string,
-  category: string,
-  briefInfo?: string
-): Promise<string | null> {
-  if (!GROQ_API_KEY) {
-    return null
-  }
-
-  const typeLabels: Record<string, string> = {
-    wireless: "true wireless earbuds",
-    gaming: "gaming earbuds with low latency",
-    anc: "active noise cancelling earbuds",
-  }
-
-  const prompt = `You are a copywriter for "SonicPods", a premium earpods store in Pakistan. Write a compelling product description for:
-
-Product: ${productName}
-Type: ${typeLabels[productType] || productType}
-Category: ${category}
-${briefInfo ? `Additional Info: ${briefInfo}` : ""}
+Product: ${product.name}
+Brand: ${product.brand || "SmartTime"}
+Category: ${product.category || "Smart Watch"}
+Price: ₨${product.price.toLocaleString()}
+Specifications:
+- ${specsText || "Premium smart watch features"}
 
 Requirements:
-- 3-4 sentences (80-150 words)
-- Highlight key audio features (sound quality, battery life, connectivity, comfort)
-- Use engaging, persuasive language
-- Mention quality and expected experience
-- Suitable for Pakistani audience
-- Do NOT include the price
-- Do NOT use asterisks, bullet points, or markdown
-- Write in natural, flowing paragraph style
+1. Write 3-4 paragraphs (150-200 words total)
+2. Highlight key features and benefits
+3. Include emotional appeal (lifestyle, health, productivity)
+4. Mention Pakistan market specifics (warranty, shipping)
+5. Use power words and sensory language
+6. Include a subtle call-to-action
+7. Format with proper paragraphs
 
-Return ONLY the description text, nothing else.`
+Focus on:
+- Health & fitness tracking capabilities
+- Battery life and durability
+- Smart connectivity features
+- Design and comfort
+- Value proposition
+
+Write the description directly, no markdown headers or formatting.`;
 
   try {
-    const response = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          {
-            role: "system",
-            content: "You are a professional copywriter for an audio/earpods store. Write concise, engaging product descriptions."
-          },
-          {
-            role: "user",
-            content: prompt
-          }
-        ],
-        temperature: 0.8,
-        max_tokens: 300,
-      }),
-    })
+    const completion = await groq.chat.completions.create({
+      messages: [{ role: "user", content: prompt }],
+      model: "llama-3.3-70b-versatile",
+      temperature: 0.8,
+      max_tokens: 500,
+    });
 
-    if (!response.ok) {
-      return null
+    const description = completion.choices[0]?.message?.content || "";
+    return description.trim();
+  } catch (error) {
+    console.error("Error generating description:", error);
+    return `Introducing the ${product.name} - your ultimate companion for a smarter lifestyle.
+
+This premium ${product.category || "smart watch"} from ${product.brand || "SmartTime"} combines cutting-edge technology with elegant design. Whether you're tracking your fitness goals, staying connected on the go, or simply expressing your style, this watch delivers exceptional performance.
+
+${specsText ? `Key Features:\n- ${specsText}` : "Experience advanced health monitoring, seamless connectivity, and long-lasting battery life."}
+
+Available exclusively at SmartTime Pakistan with free nationwide shipping and a comprehensive 2-year warranty. Elevate your wrist game today!`;
+  }
+}
+
+export async function generateCategorySEO(categoryName: string, productCount: number): Promise<SEOData> {
+  const prompt = `Generate SEO content for a smart watch category page:
+
+Category: ${categoryName} Smart Watches
+Product Count: ${productCount}+ watches
+Store: SmartTime Pakistan
+
+Generate JSON with: metaTitle, metaDescription, metaKeywords, ogTitle, ogDescription, twitterTitle, twitterDescription, seoTitle, seoDescription, schemaDescription
+
+Focus on Pakistan market, smart watch benefits, and shopping incentives.
+Return ONLY valid JSON.`;
+
+  try {
+    const completion = await groq.chat.completions.create({
+      messages: [{ role: "user", content: prompt }],
+      model: "llama-3.3-70b-versatile",
+      temperature: 0.7,
+      max_tokens: 800,
+    });
+
+    const response = completion.choices[0]?.message?.content || "";
+    const jsonMatch = response.match(/\{[\s\S]*\}/);
+    
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      return parsed as SEOData;
     }
 
-    const data = await response.json()
-    const text = data.choices?.[0]?.message?.content
-
-    return text?.trim() || null
+    throw new Error("Could not parse category SEO");
   } catch (error) {
-    console.error("Error generating description:", error)
-    return null
+    console.error("Error generating category SEO:", error);
+    return {
+      metaTitle: `${categoryName} Smart Watches - Shop Online | SmartTime Pakistan`,
+      metaDescription: `Explore ${productCount}+ ${categoryName} smart watches. Premium quality, free shipping, 2-year warranty. Shop now at SmartTime Pakistan!`,
+      metaKeywords: [categoryName.toLowerCase(), "smart watch", "pakistan", "buy online", "free shipping"],
+      ogTitle: `${categoryName} Smart Watches Collection`,
+      ogDescription: `Discover premium ${categoryName} smart watches at SmartTime Pakistan`,
+      twitterTitle: `${categoryName} Watches | SmartTime`,
+      twitterDescription: `Shop ${categoryName} smart watches with free shipping in Pakistan`,
+      seoTitle: `${categoryName} Smart Watches`,
+      seoDescription: `Browse our collection of premium ${categoryName} smart watches`,
+      schemaDescription: `${categoryName} smart watch collection at SmartTime Pakistan`,
+    };
   }
 }

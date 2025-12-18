@@ -1,305 +1,443 @@
-"use client"
+"use client";
 
-import { Header } from "@/components/header"
-import { Footer } from "@/components/footer"
-import { ProductCard } from "@/components/product-card"
-import { useProducts, Product } from "@/hooks/useProducts"
-import { useState, useEffect, useRef, useCallback } from "react"
-import { motion } from "framer-motion"
-import { Filter, X, Headphones, Zap, Volume2, DollarSign, Crown } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Slider } from "@/components/ui/slider"
-import { useSearchParams, useRouter } from "next/navigation"
+import { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
+import { SlidersHorizontal, X, Search, ChevronDown, Watch, Activity, Award, Shield, Sparkles } from "lucide-react";
+import ProductCard from "@/components/product-card";
+import { getProducts } from "@/lib/api-client";
 
-export default function CollectionPage() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const { getProducts } = useProducts()
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const hasFetched = useRef(false)
+interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  price: number;
+  discount: number;
+  image: string;
+  category: string;
+  brand: string;
+  stock: number;
+  specs?: Record<string, unknown>;
+}
 
+function CollectionContent() {
+  const searchParams = useSearchParams();
+  const categoryParam = searchParams.get("category");
+  
+  const [products, setProducts] = useState<Product[]>([]);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
+  
   // Filter states
-  const [activeCategory, setActiveCategory] = useState<string>("all")
-  const [brandFilter, setBrandFilter] = useState<string>("all")
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 50000])
-  const [sortOrder, setSortOrder] = useState<string>("popularity")
-
-  // Debounce for price range slider
-  const priceRangeTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-
-  const fetchAndFilterProducts = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const filters: any = {}
-      
-      // Map category to type filter
-      if (activeCategory !== "all") {
-        if (['wireless', 'gaming', 'anc'].includes(activeCategory)) {
-          filters.type = activeCategory
-        } else {
-          filters.category = activeCategory
-        }
-      }
-      
-      if (brandFilter !== "all") {
-        filters.brand = brandFilter
-      }
-
-      const result = await getProducts(filters)
-
-      if (result.success && result.data) {
-        let filtered = result.data.filter((p: Product) => {
-          const priceMatch = p.price >= priceRange[0] && p.price <= priceRange[1]
-          return priceMatch
-        })
-
-        // Apply sorting
-        filtered.sort((a: Product, b: Product) => {
-          if (sortOrder === "price-asc") return a.price - b.price
-          if (sortOrder === "price-desc") return b.price - a.price
-          if (sortOrder === "new-arrivals") return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-          // Default popularity - sort by discount (products with discount are more "popular")
-          return (b.discount || 0) - (a.discount || 0)
-        })
-
-        setProducts(filtered)
-      } else {
-        setProducts([])
-        setError(result.error || "Failed to fetch products")
-      }
-    } catch (err) {
-      console.error("Error fetching products:", err)
-      setError("An unexpected error occurred.")
-      setProducts([])
-    } finally {
-      setLoading(false)
-    }
-  }, [activeCategory, brandFilter, priceRange, sortOrder, getProducts])
-
-  useEffect(() => {
-    // Initialize filters from URL params
-    const urlCategory = searchParams.get("category")
-    if (urlCategory) setActiveCategory(urlCategory)
-
-    const urlBrand = searchParams.get("brand")
-    if (urlBrand) setBrandFilter(urlBrand)
-
-    const urlSort = searchParams.get("sort")
-    if (urlSort) setSortOrder(urlSort)
-
-    if (!hasFetched.current) {
-      hasFetched.current = true
-      fetchAndFilterProducts()
-    }
-  }, [searchParams])
-
-  useEffect(() => {
-    // Re-fetch when filters change (but not on initial mount)
-    if (hasFetched.current) {
-      // Update URL params when filters change
-      const params = new URLSearchParams()
-      if (activeCategory !== "all") params.set("category", activeCategory)
-      if (brandFilter !== "all") params.set("brand", brandFilter)
-      if (sortOrder !== "popularity") params.set("sort", sortOrder)
-
-      router.push(`/collection?${params.toString()}`, { scroll: false })
-      fetchAndFilterProducts()
-    }
-  }, [activeCategory, brandFilter, sortOrder, router])
-
-  const handlePriceRangeChange = (value: number[]) => {
-    const newRange = [value[0], value[1]] as [number, number]
-    setPriceRange(newRange)
-    if (priceRangeTimeoutRef.current) {
-      clearTimeout(priceRangeTimeoutRef.current)
-    }
-    priceRangeTimeoutRef.current = setTimeout(() => {
-      fetchAndFilterProducts()
-    }, 500)
-  }
-
-  // Get unique brands from products
-  const allBrands = Array.from(new Set(products.map(p => p.brand))).filter(Boolean) as string[]
+  const [selectedCategory, setSelectedCategory] = useState<string>(categoryParam || "all");
+  const [selectedBrand, setSelectedBrand] = useState<string>("all");
+  const [priceRange, setPriceRange] = useState<[number, number]>([0, 100000]);
+  const [sortBy, setSortBy] = useState<string>("featured");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const categories = [
-    { key: "all", label: "All Earpods", icon: Headphones },
-    { key: "wireless", label: "Wireless", icon: Headphones },
-    { key: "gaming", label: "Gaming", icon: Zap },
-    { key: "anc", label: "ANC", icon: Volume2 },
-    { key: "budget", label: "Budget", icon: DollarSign },
-    { key: "premium", label: "Premium", icon: Crown },
-  ]
+    { id: "all", name: "All Watches", icon: Watch },
+    { id: "fitness", name: "Fitness", icon: Activity },
+    { id: "luxury", name: "Luxury", icon: Award },
+    { id: "sports", name: "Sports", icon: Shield },
+    { id: "classic", name: "Classic", icon: Sparkles },
+    { id: "kids", name: "Kids", icon: Watch },
+  ];
+
+  const brands = ["all", "SmartTime", "Apple", "Samsung", "Garmin", "Fitbit", "Huawei"];
+
+  useEffect(() => {
+    async function fetchProducts() {
+      try {
+        const data = await getProducts();
+        setProducts(data);
+        setFilteredProducts(data);
+      } catch (error) {
+        console.error("Error fetching products:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchProducts();
+  }, []);
+
+  useEffect(() => {
+    let result = [...products];
+
+    // Search filter
+    if (searchQuery) {
+      result = result.filter(
+        (p) =>
+          p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.brand?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+    // Category filter
+    if (selectedCategory !== "all") {
+      result = result.filter((p) => p.category === selectedCategory);
+    }
+
+    // Brand filter
+    if (selectedBrand !== "all") {
+      result = result.filter((p) => p.brand === selectedBrand);
+    }
+
+    // Price filter
+    result = result.filter((p) => {
+      const finalPrice = p.discount ? p.price - p.discount : p.price;
+      return finalPrice >= priceRange[0] && finalPrice <= priceRange[1];
+    });
+
+    // Sorting
+    switch (sortBy) {
+      case "price-low":
+        result.sort((a, b) => (a.price - (a.discount || 0)) - (b.price - (b.discount || 0)));
+        break;
+      case "price-high":
+        result.sort((a, b) => (b.price - (b.discount || 0)) - (a.price - (a.discount || 0)));
+        break;
+      case "newest":
+        result.reverse();
+        break;
+      case "discount":
+        result.sort((a, b) => (b.discount || 0) - (a.discount || 0));
+        break;
+      default:
+        break;
+    }
+
+    setFilteredProducts(result);
+  }, [products, selectedCategory, selectedBrand, priceRange, sortBy, searchQuery]);
+
+  // Update category from URL params
+  useEffect(() => {
+    if (categoryParam) {
+      setSelectedCategory(categoryParam);
+    }
+  }, [categoryParam]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Header />
-
-      <div className="max-w-7xl mx-auto px-4 py-12">
-        {/* Header */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-12">
-          <h1 className="text-4xl font-outfit font-bold mb-4">Our Earpods Collection</h1>
-          <p className="text-muted-foreground text-lg font-dm-sans">Explore our premium wireless, gaming, and noise-cancelling audio devices.</p>
-        </motion.div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Filters Sidebar */}
+    <main className="min-h-screen pt-8">
+      {/* Header */}
+      <section className="py-12 bg-[#12121a]">
+        <div className="container mx-auto px-4">
           <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="lg:col-span-1 bg-card rounded-xl p-6 shadow-lg border border-border h-fit sticky top-24"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center"
           >
-            <h2 className="text-xl font-outfit font-bold mb-6 flex items-center gap-2">
-              <Filter className="w-5 h-5 text-primary" /> Filters
-            </h2>
-
-            {/* Category Filter */}
-            <div className="mb-6">
-              <h3 className="font-semibold text-foreground mb-3">Category</h3>
-              <div className="flex flex-col space-y-2">
-                {categories.map((cat) => {
-                  const Icon = cat.icon
-                  return (
-                    <Button
-                      key={cat.key}
-                      variant={activeCategory === cat.key ? "default" : "ghost"}
-                      onClick={() => setActiveCategory(cat.key)}
-                      className={`justify-start gap-2 ${activeCategory === cat.key ? "bg-primary text-primary-foreground hover:bg-primary/90" : "text-muted-foreground hover:bg-muted/20"}`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      {cat.label}
-                    </Button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Brand Filter */}
-            {allBrands.length > 0 && (
-              <div className="mb-6">
-                <h3 className="font-semibold text-foreground mb-3">Brand</h3>
-                <Select value={brandFilter} onValueChange={setBrandFilter}>
-                  <SelectTrigger className="w-full bg-input border-border text-foreground">
-                    <SelectValue placeholder="Select a brand" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-card border-border text-foreground">
-                    <SelectItem value="all">All Brands</SelectItem>
-                    {allBrands.map(brand => (
-                      <SelectItem key={brand} value={brand}>{brand}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {/* Price Range Filter */}
-            <div className="mb-6">
-              <h3 className="font-semibold text-foreground mb-3">Price Range (Rs.)</h3>
-              <Slider
-                min={0}
-                max={50000}
-                step={1000}
-                value={priceRange}
-                onValueChange={handlePriceRangeChange}
-                className="w-full"
-              />
-              <div className="flex justify-between text-sm text-muted-foreground mt-2">
-                <span>Rs. {priceRange[0].toLocaleString()}</span>
-                <span>Rs. {priceRange[1].toLocaleString()}</span>
-              </div>
-            </div>
-
-            {/* Sort By */}
-            <div className="mb-6">
-              <h3 className="font-semibold text-foreground mb-3">Sort By</h3>
-              <Select value={sortOrder} onValueChange={setSortOrder}>
-                <SelectTrigger className="w-full bg-input border-border text-foreground">
-                  <SelectValue placeholder="Sort by" />
-                </SelectTrigger>
-                <SelectContent className="bg-card border-border text-foreground">
-                  <SelectItem value="popularity">Popularity</SelectItem>
-                  <SelectItem value="new-arrivals">New Arrivals</SelectItem>
-                  <SelectItem value="price-asc">Price: Low to High</SelectItem>
-                  <SelectItem value="price-desc">Price: High to Low</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <Button
-              onClick={() => {
-                setActiveCategory("all")
-                setBrandFilter("all")
-                setPriceRange([0, 50000])
-                setSortOrder("popularity")
-              }}
-              variant="outline"
-              className="w-full mt-4 text-primary border-primary hover:bg-primary/10"
-            >
-              <X className="w-4 h-4 mr-2" /> Clear Filters
-            </Button>
+            <h1 className="text-4xl md:text-5xl font-bold text-white font-serif mb-4">
+              Smart Watch Collection
+            </h1>
+            <p className="text-[#a0aec0] text-lg max-w-2xl mx-auto">
+              Discover our curated selection of premium smart watches for every lifestyle
+            </p>
           </motion.div>
+        </div>
+      </section>
 
-          {/* Products Grid */}
-          <div className="lg:col-span-3">
-            {loading ? (
-              <div className="flex justify-center items-center py-12">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-              </div>
-            ) : error ? (
-              <div className="text-center py-12 text-red-500">
-                <p className="text-lg">{error}</p>
-                <Button onClick={fetchAndFilterProducts} className="mt-4">Try Again</Button>
-              </div>
-            ) : products.length > 0 ? (
-              <motion.div
-                key={activeCategory + brandFilter + sortOrder}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.3 }}
-                className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
+      {/* Category Pills */}
+      <section className="py-8 border-b border-[#2d3748]">
+        <div className="container mx-auto px-4">
+          <div className="flex flex-wrap justify-center gap-3">
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`flex items-center gap-2 px-6 py-3 rounded-full font-medium transition-all duration-200 ${
+                  selectedCategory === cat.id
+                    ? "bg-[#d69e2e] text-[#0a0a0f]"
+                    : "bg-[#1a1a24] text-[#a0aec0] hover:text-[#d69e2e] hover:bg-[#d69e2e]/10 border border-[#2d3748]"
+                }`}
               >
-                {products.map((product, index) => (
-                  <motion.div
-                    key={product.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
-                  >
-                    <ProductCard
-                      id={product.id}
-                      slug={product.slug}
-                      name={product.name}
-                      price={product.price}
-                      image={product.image || (product.images && product.images[0]) || "/placeholder-earpods.png"}
-                      category={product.type}
-                      discount={product.discount}
-                    />
-                  </motion.div>
-                ))}
-              </motion.div>
-            ) : (
-              <div className="text-center py-12 bg-card rounded-xl p-8 shadow-lg border border-border">
-                <Headphones className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-muted-foreground text-lg mb-2">No earpods match your current filters.</p>
-                <p className="text-sm text-muted-foreground">Try adjusting your selections or clear all filters.</p>
-                <Button onClick={() => {
-                  setActiveCategory("all")
-                  setBrandFilter("all")
-                  setPriceRange([0, 50000])
-                  setSortOrder("popularity")
-                }} className="mt-4">
-                  Clear Filters
-                </Button>
-              </div>
-            )}
+                <cat.icon className="w-5 h-5" />
+                {cat.name}
+              </button>
+            ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      <Footer />
-    </div>
-  )
+      {/* Filters & Products */}
+      <section className="py-12">
+        <div className="container mx-auto px-4">
+          <div className="flex flex-col lg:flex-row gap-8">
+            {/* Sidebar Filters - Desktop */}
+            <aside className="hidden lg:block w-72 flex-shrink-0">
+              <div className="sticky top-28 space-y-6">
+                {/* Search */}
+                <div className="p-6 rounded-2xl bg-[#1a1a24] border border-[#2d3748]">
+                  <h3 className="text-white font-semibold mb-4">Search</h3>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#718096]" />
+                    <input
+                      type="text"
+                      placeholder="Search watches..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#12121a] border border-[#2d3748] text-white placeholder-[#718096] focus:outline-none focus:border-[#d69e2e] transition-colors"
+                    />
+                  </div>
+                </div>
+
+                {/* Brand Filter */}
+                <div className="p-6 rounded-2xl bg-[#1a1a24] border border-[#2d3748]">
+                  <h3 className="text-white font-semibold mb-4">Brand</h3>
+                  <div className="space-y-2">
+                    {brands.map((brand) => (
+                      <button
+                        key={brand}
+                        onClick={() => setSelectedBrand(brand)}
+                        className={`w-full text-left px-4 py-2 rounded-lg transition-all duration-200 capitalize ${
+                          selectedBrand === brand
+                            ? "bg-[#d69e2e]/20 text-[#d69e2e]"
+                            : "text-[#a0aec0] hover:bg-[#2d3748]"
+                        }`}
+                      >
+                        {brand === "all" ? "All Brands" : brand}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Price Range */}
+                <div className="p-6 rounded-2xl bg-[#1a1a24] border border-[#2d3748]">
+                  <h3 className="text-white font-semibold mb-4">Price Range</h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-4">
+                      <input
+                        type="number"
+                        value={priceRange[0]}
+                        onChange={(e) => setPriceRange([Number(e.target.value), priceRange[1]])}
+                        className="w-full px-3 py-2 rounded-lg bg-[#12121a] border border-[#2d3748] text-white text-sm focus:outline-none focus:border-[#d69e2e]"
+                        placeholder="Min"
+                      />
+                      <span className="text-[#718096]">-</span>
+                      <input
+                        type="number"
+                        value={priceRange[1]}
+                        onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value)])}
+                        className="w-full px-3 py-2 rounded-lg bg-[#12121a] border border-[#2d3748] text-white text-sm focus:outline-none focus:border-[#d69e2e]"
+                        placeholder="Max"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        { label: "Under ₨10K", range: [0, 10000] },
+                        { label: "₨10K-₨25K", range: [10000, 25000] },
+                        { label: "₨25K-₨50K", range: [25000, 50000] },
+                        { label: "Over ₨50K", range: [50000, 100000] },
+                      ].map((option) => (
+                        <button
+                          key={option.label}
+                          onClick={() => setPriceRange(option.range as [number, number])}
+                          className="px-3 py-2 text-xs rounded-lg bg-[#12121a] text-[#a0aec0] hover:text-[#d69e2e] hover:bg-[#d69e2e]/10 transition-all duration-200"
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Reset Filters */}
+                <button
+                  onClick={() => {
+                    setSelectedCategory("all");
+                    setSelectedBrand("all");
+                    setPriceRange([0, 100000]);
+                    setSearchQuery("");
+                  }}
+                  className="w-full py-3 rounded-xl border-2 border-[#d69e2e] text-[#d69e2e] font-semibold hover:bg-[#d69e2e] hover:text-[#0a0a0f] transition-all duration-200"
+                >
+                  Reset Filters
+                </button>
+              </div>
+            </aside>
+
+            {/* Products Grid */}
+            <div className="flex-1">
+              {/* Toolbar */}
+              <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+                <p className="text-[#a0aec0]">
+                  Showing <span className="text-white font-semibold">{filteredProducts.length}</span> watches
+                </p>
+
+                <div className="flex items-center gap-4">
+                  {/* Mobile Filter Toggle */}
+                  <button
+                    onClick={() => setShowFilters(true)}
+                    className="lg:hidden flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1a1a24] border border-[#2d3748] text-[#a0aec0]"
+                  >
+                    <SlidersHorizontal className="w-5 h-5" />
+                    Filters
+                  </button>
+
+                  {/* Sort Dropdown */}
+                  <div className="relative">
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="appearance-none px-4 py-2 pr-10 rounded-xl bg-[#1a1a24] border border-[#2d3748] text-white focus:outline-none focus:border-[#d69e2e] cursor-pointer"
+                    >
+                      <option value="featured">Featured</option>
+                      <option value="newest">Newest</option>
+                      <option value="price-low">Price: Low to High</option>
+                      <option value="price-high">Price: High to Low</option>
+                      <option value="discount">Biggest Discount</option>
+                    </select>
+                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#718096] pointer-events-none" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Products */}
+              {loading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                  {[...Array(6)].map((_, i) => (
+                    <div key={i} className="aspect-[3/4] rounded-2xl skeleton" />
+                  ))}
+                </div>
+              ) : filteredProducts.length === 0 ? (
+                <div className="text-center py-20">
+                  <Watch className="w-16 h-16 text-[#2d3748] mx-auto mb-4" />
+                  <h3 className="text-xl font-semibold text-white mb-2">No watches found</h3>
+                  <p className="text-[#718096]">Try adjusting your filters or search query</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                  {filteredProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      id={product.id}
+                      name={product.name}
+                      price={product.price}
+                      image={product.image || "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800"}
+                      category={product.category}
+                      discount={product.discount}
+                      stock={product.stock}
+                      brand={product.brand}
+                      slug={product.slug}
+                      specs={product.specs}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Mobile Filters Modal */}
+      {showFilters && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 lg:hidden"
+        >
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={() => setShowFilters(false)}
+          />
+          <motion.div
+            initial={{ x: "-100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "-100%" }}
+            className="absolute left-0 top-0 h-full w-80 bg-[#12121a] border-r border-[#2d3748] overflow-y-auto"
+          >
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-white">Filters</h2>
+                <button
+                  onClick={() => setShowFilters(false)}
+                  className="p-2 rounded-full hover:bg-[#2d3748] text-[#a0aec0]"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+
+              {/* Search */}
+              <div className="mb-6">
+                <h3 className="text-white font-semibold mb-3">Search</h3>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#718096]" />
+                  <input
+                    type="text"
+                    placeholder="Search watches..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#1a1a24] border border-[#2d3748] text-white placeholder-[#718096] focus:outline-none focus:border-[#d69e2e]"
+                  />
+                </div>
+              </div>
+
+              {/* Categories */}
+              <div className="mb-6">
+                <h3 className="text-white font-semibold mb-3">Category</h3>
+                <div className="space-y-2">
+                  {categories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      onClick={() => setSelectedCategory(cat.id)}
+                      className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg transition-all ${
+                        selectedCategory === cat.id
+                          ? "bg-[#d69e2e]/20 text-[#d69e2e]"
+                          : "text-[#a0aec0] hover:bg-[#2d3748]"
+                      }`}
+                    >
+                      <cat.icon className="w-5 h-5" />
+                      {cat.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Brand */}
+              <div className="mb-6">
+                <h3 className="text-white font-semibold mb-3">Brand</h3>
+                <div className="space-y-2">
+                  {brands.map((brand) => (
+                    <button
+                      key={brand}
+                      onClick={() => setSelectedBrand(brand)}
+                      className={`w-full text-left px-4 py-2 rounded-lg transition-all capitalize ${
+                        selectedBrand === brand
+                          ? "bg-[#d69e2e]/20 text-[#d69e2e]"
+                          : "text-[#a0aec0] hover:bg-[#2d3748]"
+                      }`}
+                    >
+                      {brand === "all" ? "All Brands" : brand}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Apply Button */}
+              <button
+                onClick={() => setShowFilters(false)}
+                className="w-full py-3 rounded-xl bg-[#d69e2e] text-[#0a0a0f] font-semibold"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </main>
+  );
+}
+
+export default function CollectionPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-16 h-16 rounded-full border-4 border-[#d69e2e] border-t-transparent animate-spin" />
+      </div>
+    }>
+      <CollectionContent />
+    </Suspense>
+  );
 }

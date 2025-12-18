@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 import { useCart } from "@/context/cart-context"
-import { Header } from "@/components/header"
-import { Footer } from "@/components/footer"
+import Header from "@/components/header"
+import Footer from "@/components/footer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useForm } from "react-hook-form"
@@ -11,7 +11,7 @@ import { createOrder } from "@/lib/api"
 import { motion } from "framer-motion"
 import { useRouter } from "next/navigation"
 import toast from "react-hot-toast"
-import { CreditCard, Truck, ShieldCheck, Headphones } from "lucide-react"
+import { CreditCard, Truck, ShieldCheck, Watch } from "lucide-react"
 import Link from "next/link"
 
 interface CheckoutFormData {
@@ -53,11 +53,12 @@ export default function CheckoutPage() {
         city: data.city,
         postal_code: data.postalCode,
         items: items.map((item) => ({
-          productId: item.productId,
+          product_id: item.productId,
+          name: item.name,
           quantity: item.quantity,
           price: item.price,
         })),
-        total_amount: grandTotal,
+        total_price: grandTotal,
         status: "pending",
       }
 
@@ -91,7 +92,7 @@ export default function CheckoutPage() {
             <p className="text-muted-foreground mb-8">Add items to your cart before checking out</p>
             <Link href="/collection">
               <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
-                <Headphones className="w-5 h-5 mr-2" />
+                <Watch className="w-5 h-5 mr-2" />
                 Continue Shopping
               </Button>
             </Link>
@@ -240,8 +241,8 @@ export default function CheckoutPage() {
             <h2 className="text-xl font-display font-bold mb-6 text-foreground">Order Summary</h2>
             
             <div className="space-y-4 mb-6 pb-6 border-b border-border">
-              {items.map((item) => (
-                <div key={item.productId} className="flex gap-4">
+              {items.map((item, index) => (
+                <div key={item.productId || `checkout-item-${index}`} className="flex gap-4">
                   <img 
                     src={item.image || "/placeholder.svg"} 
                     alt={item.name}

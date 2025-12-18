@@ -1,249 +1,150 @@
-import { Metadata } from "next"
-import { supabase } from "@/lib/supabase"
-import { notFound } from "next/navigation"
-import ProductPageClient from "./ProductPageClient"
+import { Metadata } from "next";
+import { createClient } from "@supabase/supabase-js";
+import { notFound } from "next/navigation";
+import ProductPageClient from "./ProductPageClient";
 
-// Types
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+
+const supabase = createClient(supabaseUrl, supabaseKey);
+
 interface Product {
-  id: string
-  name: string
-  slug: string
-  description: string
-  price: number
-  discount: number
-  stock: number
-  brand: string
-  image: string
-  images: string[]
-  type: "wireless" | "gaming" | "anc"
-  features: Record<string, any>
-  colors: string[]
-  in_stock: boolean
-  seo_title: string | null
-  seo_description: string | null
-  meta_title: string | null
-  meta_description: string | null
-  meta_keywords: string[]
-  created_at: string
-  updated_at: string
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  price: number;
+  discount: number;
+  stock: number;
+  brand: string;
+  category: string;
+  specs: Record<string, unknown>;
+  image: string;
+  images: string[];
+  colors: string[];
+  in_stock: boolean;
+  meta_title?: string;
+  meta_description?: string;
+  meta_keywords?: string[];
+  og_title?: string;
+  og_description?: string;
+  twitter_title?: string;
+  twitter_description?: string;
+  seo_description?: string;
+  schema_description?: string;
 }
 
-interface Props {
-  params: Promise<{ slug: string }>
-}
-
-// Fetch product by slug from Supabase
 async function getProductBySlug(slug: string): Promise<Product | null> {
   const { data, error } = await supabase
     .from("products")
     .select("*")
     .eq("slug", slug)
-    .single()
+    .single();
 
-  if (error || !data) {
-    return null
+  if (error) {
+    console.error("Error fetching product:", error);
+    return null;
   }
 
-  return data as Product
+  return data;
 }
 
-// Generate dynamic metadata for SEO
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params
-  const product = await getProductBySlug(slug)
+interface PageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
 
   if (!product) {
     return {
-      title: "Product Not Found | SonicPods",
-      description: "The product you are looking for could not be found.",
-      robots: {
-        index: false,
-        follow: false,
-      },
-    }
+      title: "Product Not Found | SmartTime Pakistan",
+    };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://sonicpods.store"
-  const productUrl = `${siteUrl}/products/${product.slug}`
-  const productImage = product.image.startsWith("http")
-    ? product.image
-    : `${siteUrl}${product.image}`
-
-  // Type labels for SEO
-  const typeLabels: Record<string, string> = {
-    wireless: "Wireless Earbuds",
-    gaming: "Gaming Earbuds",
-    anc: "ANC Earbuds",
-  }
-  const typeLabel = typeLabels[product.type] || "Earbuds"
-
-  // Use AI-generated SEO data if available, otherwise fallback
-  const metaTitle = product.meta_title || product.seo_title ||
-    `${product.name} | ${typeLabel} | SonicPods`
-
-  // Use AI-generated meta description if available
-  let metaDescription: string
-  if (product.meta_description || product.seo_description) {
-    metaDescription = product.meta_description || product.seo_description || ""
-  } else {
-    const shortDescription = product.description.length > 120
-      ? product.description.slice(0, 117) + "..."
-      : product.description
-    const finalPrice = product.discount > 0 ? product.price - product.discount : product.price
-    metaDescription = `${product.name} - ${shortDescription} Only Rs. ${finalPrice.toLocaleString()}. Shop premium ${typeLabel.toLowerCase()} at SonicPods.`
-  }
-
-  // Use AI-generated keywords if available, otherwise fallback
-  let keywords: string
-  if (product.meta_keywords && product.meta_keywords.length > 0) {
-    keywords = product.meta_keywords.join(", ")
-  } else {
-    const typeKeywords: Record<string, string[]> = {
-      wireless: ["wireless earbuds", "TWS", "true wireless", "bluetooth earphones", "earbuds Pakistan"],
-      gaming: ["gaming earbuds", "gaming headset", "low latency earbuds", "esports earphones", "gaming audio"],
-      anc: ["ANC earbuds", "noise cancelling", "active noise cancellation", "noise cancelling earphones", "premium earbuds"],
-    }
-    keywords = [
-      product.name,
-      product.brand || "SonicPods",
-      typeLabel,
-      "premium earbuds",
-      "buy online Pakistan",
-      ...(typeKeywords[product.type] || []),
-    ].join(", ")
-  }
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://smarttime.pk";
+  const productUrl = `${siteUrl}/products/${product.slug}`;
+  const productImage = product.image || `${siteUrl}/og-image.jpg`;
 
   return {
-    title: metaTitle,
-    description: metaDescription.slice(0, 160),
-    keywords: keywords,
-    authors: [{ name: "SonicPods" }],
-    creator: "SonicPods",
-    publisher: "SonicPods",
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-video-preview": -1,
-        "max-image-preview": "large",
-        "max-snippet": -1,
-      },
-    },
+    title: product.meta_title || `${product.name} - Buy Online | SmartTime Pakistan`,
+    description: product.meta_description || product.description || `Shop ${product.name} at ₨${product.price.toLocaleString()}. Premium smart watch with advanced features. Free shipping & 2-year warranty.`,
+    keywords: product.meta_keywords || ["smart watch", "buy online", product.brand, product.category, "pakistan"],
     openGraph: {
+      title: product.og_title || product.name,
+      description: product.og_description || product.description,
       type: "website",
-      locale: "en_US",
       url: productUrl,
-      siteName: "SonicPods",
-      title: product.name,
-      description: metaDescription.slice(0, 160),
       images: [
         {
           url: productImage,
-          width: 1200,
-          height: 630,
+          width: 800,
+          height: 800,
           alt: product.name,
-          type: "image/jpeg",
         },
       ],
+      siteName: "SmartTime Pakistan",
     },
     twitter: {
       card: "summary_large_image",
-      title: product.name,
-      description: metaDescription.slice(0, 160),
+      title: product.twitter_title || product.name,
+      description: product.twitter_description || product.description,
       images: [productImage],
-      creator: "@sonicpods",
-      site: "@sonicpods",
     },
     alternates: {
       canonical: productUrl,
     },
-    other: {
-      "product:price:amount": (product.discount > 0 ? product.price - product.discount : product.price).toString(),
-      "product:price:currency": "PKR",
-      "product:availability": product.in_stock ? "in stock" : "out of stock",
-      "product:category": product.type,
-      "product:brand": product.brand || "SonicPods",
-    },
-  }
+  };
 }
 
-// Generate static params for popular products
-export async function generateStaticParams() {
-  const { data: products } = await supabase
-    .from("products")
-    .select("slug")
-    .limit(50)
+export default async function ProductPage({ params }: PageProps) {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
 
-  if (!products) return []
-
-  return products.map((product) => ({
-    slug: product.slug,
-  }))
-}
-
-// Server component - fetches data on server
-export default async function ProductPage({ params }: Props) {
-  const { slug } = await params
-
-  // Fetch product by slug
-  const product = await getProductBySlug(slug)
-
-  // Return 404 if product not found
   if (!product) {
-    notFound()
+    notFound();
   }
 
-  // JSON-LD structured data for rich snippets
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://sonicpods.store"
-  const productImage = product.image.startsWith("http")
-    ? product.image
-    : `${siteUrl}${product.image}`
-  
-  const finalPrice = product.discount > 0 ? product.price - product.discount : product.price
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://smarttime.pk";
+  const productUrl = `${siteUrl}/products/${product.slug}`;
+  const discountedPrice = product.discount > 0 ? product.price - product.discount : product.price;
 
-  const jsonLd = {
+  // Product Schema
+  const productSchema = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    description: product.description,
-    image: productImage,
-    sku: product.id,
-    mpn: product.id.slice(0, 8).toUpperCase(),
+    description: product.schema_description || product.description,
+    image: product.image,
     brand: {
       "@type": "Brand",
-      name: product.brand || "SonicPods",
+      name: product.brand || "SmartTime",
     },
+    category: product.category || "Smart Watch",
     offers: {
       "@type": "Offer",
-      url: `${siteUrl}/products/${product.slug}`,
+      url: productUrl,
       priceCurrency: "PKR",
-      price: finalPrice,
+      price: discountedPrice,
       availability: product.in_stock
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
       seller: {
         "@type": "Organization",
-        name: "SonicPods",
+        name: "SmartTime Pakistan",
       },
+      priceValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
     },
-    category: product.type,
-    additionalProperty: product.features ? Object.entries(product.features).map(([name, value]) => ({
-      "@type": "PropertyValue",
-      name: name.replace(/_/g, ' '),
-      value: typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value,
-    })) : [],
-  }
+    aggregateRating: {
+      "@type": "AggregateRating",
+      ratingValue: "4.5",
+      reviewCount: "24",
+    },
+  };
 
-  // BreadcrumbList for SEO
-  const typeLabels: Record<string, string> = {
-    wireless: "Wireless",
-    gaming: "Gaming",
-    anc: "ANC",
-  }
-
-  const breadcrumbJsonLd = {
+  // Breadcrumb Schema
+  const breadcrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
@@ -256,37 +157,35 @@ export default async function ProductPage({ params }: Props) {
       {
         "@type": "ListItem",
         position: 2,
-        name: "Products",
+        name: "Smart Watches",
         item: `${siteUrl}/collection`,
       },
       {
         "@type": "ListItem",
         position: 3,
-        name: typeLabels[product.type] || "Earbuds",
-        item: `${siteUrl}/collection?type=${product.type}`,
+        name: product.category || "Watches",
+        item: `${siteUrl}/collection?category=${product.category}`,
       },
       {
         "@type": "ListItem",
         position: 4,
         name: product.name,
-        item: `${siteUrl}/products/${product.slug}`,
+        item: productUrl,
       },
     ],
-  }
+  };
 
   return (
     <>
-      {/* JSON-LD Structured Data for Product */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
       />
-      {/* JSON-LD Structured Data for Breadcrumbs */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
       <ProductPageClient product={product} />
     </>
-  )
+  );
 }
